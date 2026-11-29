@@ -25,10 +25,10 @@ CoopeTica R.L. es una cooperativa de ahorro y crédito con varias sucursales. Es
 ## Estado del proyecto
 | Módulo | Estado |
 |---|---|
-| Sucursales | en progreso |
-| Asociados | en progreso |
-| Aportes | en progreso |
-| Cuentas | en progreso |
+| Sucursales | listo para revisión final |
+| Asociados |  listo para revisión final |
+| Aportes | listo para revisión final |
+| Cuentas | listo para revisión final |
 | Préstamos | en progreso |
 | Cuotas | en progreso |
 | Persistencia | Pendiente |
