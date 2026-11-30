@@ -32,4 +32,9 @@ CoopeTica R.L. es una cooperativa de ahorro y crédito con varias sucursales. Es
 | Préstamos | en progreso |
 | Cuotas | en progreso |
 | Persistencia | Pendiente |
-| Reportes | Pendiente |
+| Reportes |listo para revisión final |
+## Descripción del Sistema — CoopeTica R.L.
+
+Sistema de gestión cooperativa desarrollado en Java dentro del curso de Programación II (`BIS04`), estructurado en paquetes de modelo, lógica, datos y presentación.
+
+Permite administrar entidades del dominio cooperativo como sucursales, asociados, cuentas, aportes, cuotas y préstamos, junto con cálculos de interés y persistencia de datos. Dentro del paquete `logica`, el módulo de reportes (`GestorReportes`) centraliza la generación de resúmenes generales, de sucursales y de asociados, e incorpora exportación de reportes a archivo mediante `JFileChooser`.
