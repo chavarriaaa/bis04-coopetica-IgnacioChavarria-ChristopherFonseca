@@ -70,6 +70,9 @@ public class VentanaPrincipal extends JFrame {
     
         JButton btnSalir = new JButton("Guardar y salir");
         btnSalir.addActionListener(e -> guardarYSalir());
+        JButton btnAportes = new JButton("Aportes");
+        btnAportes.addActionListener(e -> new VentanaAportes(this, cooperativa).setVisible(true));
+        panel.add(btnAportes);
         btnGuardar.addActionListener(e -> {
         if (guardar()) {
         JOptionPane.showMessageDialog(this, "Los datos se guardaron correctamente.",
@@ -81,6 +84,9 @@ public class VentanaPrincipal extends JFrame {
         JButton btnSucursales = new JButton("Sucursales");
         btnSucursales.addActionListener(e -> new VentanaSucursales(this, cooperativa).setVisible(true));
         panel.add(btnSucursales);
+        JButton btnAsociados = new JButton("Asociados");
+        btnAsociados.addActionListener(e -> new VentanaAsociados(this, cooperativa).setVisible(true));
+        panel.add(btnAsociados);
         panel.add(btnGuardar);
         panel.add(btnSalir);
 
