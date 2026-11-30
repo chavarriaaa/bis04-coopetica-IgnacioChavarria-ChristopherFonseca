@@ -62,15 +62,20 @@ public abstract class Cuenta {
     }
 
     /**
+     * Saldo mínimo permitido al retirar en esta cuenta (0 por defecto).
+     *
+     * @return saldo mínimo permitido
+     */
+    protected double saldoMinimoPermitido() {
+        return 0.0;
+    }
+
+    /**
      * Actualiza el saldo interno desde las subclases.
      *
      * @param nuevoSaldo nuevo saldo a asignar
-     * @throws IllegalArgumentException si el saldo es negativo
      */
     protected void setSaldo(double nuevoSaldo) {
-        if (nuevoSaldo < 0) {
-            throw new IllegalArgumentException("El saldo no puede ser negativo.");
-        }
         this.saldo = nuevoSaldo;
     }
 
@@ -86,17 +91,18 @@ public abstract class Cuenta {
     }
 
     /**
-     * Retira un monto de la cuenta si hay fondos suficientes.
+     * Retira un monto de la cuenta si respeta el saldo mínimo permitido.
      *
      * @param monto monto a retirar
-     * @throws IllegalArgumentException si el monto no es positivo o supera el saldo disponible
+     * @throws IllegalArgumentException si el monto no es positivo o supera el límite permitido
      */
     public void retirar(double monto) {
         validarMontoPositivo(monto, "retirar");
-        if (monto > this.saldo) {
+        double nuevoSaldo = this.saldo - monto;
+        if (nuevoSaldo < saldoMinimoPermitido()) {
             throw new IllegalArgumentException("Saldo insuficiente para el retiro.");
         }
-        this.saldo -= monto;
+        this.saldo = nuevoSaldo;
     }
 
     /**

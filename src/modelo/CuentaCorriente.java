@@ -8,6 +8,7 @@ public class CuentaCorriente extends Cuenta {
 
     private final double limiteSobregiro;
     private final double comisionSobregiro;
+    private boolean comisionAplicadaEnSobregiro;
 
     /**
      * Crea una cuenta corriente validando su límite y comisión de sobregiro.
@@ -30,6 +31,7 @@ public class CuentaCorriente extends Cuenta {
         }
         this.limiteSobregiro = limiteSobregiro;
         this.comisionSobregiro = comisionSobregiro;
+        this.comisionAplicadaEnSobregiro = false;
     }
 
     /**
@@ -50,6 +52,11 @@ public class CuentaCorriente extends Cuenta {
         return comisionSobregiro;
     }
 
+    @Override
+    protected double saldoMinimoPermitido() {
+        return -limiteSobregiro;
+    }
+
     /**
      * Retira un monto positivo permitiendo usar hasta el límite de sobregiro.
      *
@@ -64,6 +71,17 @@ public class CuentaCorriente extends Cuenta {
             throw new IllegalArgumentException("El monto excede el saldo disponible y el límite de sobregiro.");
         }
         setSaldo(getSaldo() - monto);
+        if (getSaldo() >= 0) {
+            comisionAplicadaEnSobregiro = false;
+        }
+    }
+
+    @Override
+    public void depositar(double monto) {
+        super.depositar(monto);
+        if (getSaldo() >= 0) {
+            comisionAplicadaEnSobregiro = false;
+        }
     }
 
     /**
@@ -71,8 +89,9 @@ public class CuentaCorriente extends Cuenta {
      */
     @Override
     public void cobrarComisiones() {
-        if (getSaldo() < 0) {
+        if (getSaldo() < 0 && !comisionAplicadaEnSobregiro) {
             setSaldo(getSaldo() - comisionSobregiro);
+            comisionAplicadaEnSobregiro = true;
         }
     }
 

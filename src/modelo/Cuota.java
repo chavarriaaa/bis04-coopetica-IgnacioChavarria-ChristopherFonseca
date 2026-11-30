@@ -19,18 +19,30 @@ public class Cuota {
     }
 
     /**
-     * Crea una cuota con sus datos principales.
+     * Crea una cuota con sus datos principales validados.
      *
-     * @param numero número de cuota dentro del plan
-     * @param monto valor económico de la cuota
-     * @param fechaVencimiento fecha límite de pago de la cuota
+     * @param numero número de cuota dentro del plan (mayor que cero)
+     * @param monto valor económico de la cuota (mayor que cero)
+     * @param fechaVencimiento fecha límite de pago de la cuota (no nula)
      * @param pagada indica si la cuota ya fue pagada
      */
     public Cuota(int numero, double monto, LocalDate fechaVencimiento, boolean pagada) {
-        this.numero = numero;
-        this.monto = monto;
-        this.fechaVencimiento = fechaVencimiento;
+        setNumero(numero);
+        setMonto(monto);
+        setFechaVencimiento(fechaVencimiento);
         this.pagada = pagada;
+    }
+
+    /**
+     * Marca la cuota como pagada.
+     *
+     * @throws IllegalStateException si la cuota ya estaba pagada
+     */
+    public void marcarPagada() {
+        if (this.pagada) {
+            throw new IllegalStateException("La cuota #" + numero + " ya se encuentra pagada.");
+        }
+        this.pagada = true;
     }
 
     /**
@@ -43,11 +55,14 @@ public class Cuota {
     }
 
     /**
-     * Asigna el número de cuota.
+     * Asigna el número de cuota validando que sea mayor que cero.
      *
      * @param numero nuevo número de cuota
      */
     public void setNumero(int numero) {
+        if (numero <= 0) {
+            throw new IllegalArgumentException("El número de cuota debe ser mayor que cero.");
+        }
         this.numero = numero;
     }
 
@@ -61,11 +76,14 @@ public class Cuota {
     }
 
     /**
-     * Asigna el monto de la cuota.
+     * Asigna el monto de la cuota validando que sea mayor que cero.
      *
      * @param monto nuevo monto de la cuota
      */
     public void setMonto(double monto) {
+        if (monto <= 0) {
+            throw new IllegalArgumentException("El monto de la cuota debe ser mayor que cero.");
+        }
         this.monto = monto;
     }
 
@@ -79,11 +97,14 @@ public class Cuota {
     }
 
     /**
-     * Asigna la fecha de vencimiento de la cuota.
+     * Asigna la fecha de vencimiento de la cuota validando que no sea nula.
      *
      * @param fechaVencimiento nueva fecha de vencimiento
      */
     public void setFechaVencimiento(LocalDate fechaVencimiento) {
+        if (fechaVencimiento == null) {
+            throw new IllegalArgumentException("La fecha de vencimiento es obligatoria.");
+        }
         this.fechaVencimiento = fechaVencimiento;
     }
 
