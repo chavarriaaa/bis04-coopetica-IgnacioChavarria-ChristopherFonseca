@@ -1,9 +1,12 @@
 package logica;
 
 import java.util.ArrayList;
-import modelo.Sucursal;
-import java.util.Iterator; 
+import java.util.Iterator;
 import modelo.Asociado;
+import modelo.Cuenta;
+import modelo.Prestamo;
+import modelo.Sucursal;
+
 /**
  * Coordina las operaciones de CoopeTica R.L. Mantiene en memoria las
  * listas de sucursales y asociados.
@@ -13,6 +16,7 @@ public class Cooperativa {
     private final String nombre;
     private final ArrayList<Sucursal> sucursales;
     private final ArrayList<Asociado> asociados;
+
     /**
      * Crea una cooperativa sin sucursales.
      *
@@ -25,7 +29,7 @@ public class Cooperativa {
         }
         this.nombre = nombre.trim();
         this.sucursales = new ArrayList<>();
-        this.asociados = new ArrayList<>();        
+        this.asociados = new ArrayList<>();
     }
 
     /**
@@ -42,7 +46,7 @@ public class Cooperativa {
      *
      * @param s sucursal a registrar; no puede ser nula
      * @throws IllegalArgumentException si es nula o si ya existe una
-     *         sucursal con el mismo código
+     * sucursal con el mismo código
      */
     public void registrarSucursal(Sucursal s) {
         if (s == null) {
@@ -77,13 +81,14 @@ public class Cooperativa {
     public ArrayList<Sucursal> listarSucursales() {
         return new ArrayList<>(sucursales);
     }
-       /**
+
+    /**
      * Registra un asociado. Su sucursal debe estar registrada y no puede
      * haber otro asociado con la misma cédula.
      *
      * @param a asociado a registrar; no puede ser nulo
      * @throws IllegalArgumentException si es nulo, si su sucursal no está
-     *         registrada o si la cédula ya existe
+     * registrada o si la cédula ya existe
      */
     public void registrarAsociado(Asociado a) {
         if (a == null) {
@@ -97,6 +102,7 @@ public class Cooperativa {
         }
         asociados.add(a);
     }
+
     /**
      * Busca un asociado por su cédula.
      *
@@ -122,14 +128,34 @@ public class Cooperativa {
     public ArrayList<Asociado> listarAsociados() {
         return new ArrayList<>(asociados);
     }
-    
+
+    /**
+     * Registra una cuenta asociada a un asociado existente.
+     *
+     * @param cedula cédula del asociado
+     * @param cuenta cuenta a registrar
+     */
+    public void registrarCuenta(String cedula, Cuenta cuenta) {
+        obtenerAsociado(cedula).agregarCuenta(cuenta);
+    }
+
+    /**
+     * Asigna un préstamo a un asociado validando la regla de un solo préstamo activo.
+     *
+     * @param cedula cédula del asociado
+     * @param prestamo préstamo a asignar
+     */
+    public void asignarPrestamo(String cedula, Prestamo prestamo) {
+        obtenerAsociado(cedula).agregarPrestamo(prestamo);
+    }
+
     /**
      * Deposita un aporte a un asociado.
      *
      * @param cedula cédula del asociado
      * @param monto monto a depositar; debe ser positivo
      * @throws IllegalArgumentException si el asociado no existe o el monto
-     *         no es válido
+     * no es válido
      */
     public void depositarAporte(String cedula, double monto) {
         obtenerAsociado(cedula).depositarAporte(monto);
@@ -141,7 +167,7 @@ public class Cooperativa {
      * @param cedula cédula del asociado
      * @param monto monto a retirar; positivo y no mayor al saldo
      * @throws IllegalArgumentException si el asociado no existe o el monto
-     *         no es válido
+     * no es válido
      */
     public void retirarAporte(String cedula, double monto) {
         obtenerAsociado(cedula).retirarAporte(monto);

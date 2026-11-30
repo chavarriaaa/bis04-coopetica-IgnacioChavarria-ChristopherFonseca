@@ -1,20 +1,24 @@
-
 package modelo;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
- * Se represenra un asociado de Coopetica
- * 
- * La cedula y el numero de asociado no cambian una vez creado el registro 
- * 
-*/
+ * Representa un asociado de CoopeTica.
+ *
+ * La cédula y el número de asociado no cambian una vez creado el registro.
+ */
 public class Asociado {
+
     private final String cedula;
     private String nombre;
     private final String numeroAsociado;
     private final Sucursal sucursal;
     private double saldoAportes;
+    private final List<Cuenta> cuentas;
+    private final List<Prestamo> prestamos;
 
     /**
      * Crea un asociado nuevo con saldo de aportes en cero.
@@ -62,6 +66,72 @@ public class Asociado {
         this.numeroAsociado = numeroAsociado.trim();
         this.sucursal = sucursal;
         this.saldoAportes = saldoAportes;
+        this.cuentas = new ArrayList<>();
+        this.prestamos = new ArrayList<>();
+    }
+
+    /**
+     * Asocia una cuenta al asociado evitando duplicados.
+     *
+     * @param cuenta cuenta a agregar
+     */
+    public void agregarCuenta(Cuenta cuenta) {
+        if (cuenta == null) {
+            throw new IllegalArgumentException("La cuenta no puede ser nula.");
+        }
+        if (!cuentas.contains(cuenta)) {
+            cuentas.add(cuenta);
+        }
+    }
+
+    /**
+     * Obtiene las cuentas asociadas a este asociado.
+     *
+     * @return lista no modificable de cuentas
+     */
+    public List<Cuenta> getCuentas() {
+        return Collections.unmodifiableList(cuentas);
+    }
+
+    /**
+     * Registra un préstamo al asociado validando que no tenga otro préstamo ACTIVO.
+     *
+     * @param prestamo préstamo a agregar
+     * @throws IllegalStateException si ya existe un préstamo ACTIVO
+     */
+    public void agregarPrestamo(Prestamo prestamo) {
+        if (prestamo == null) {
+            throw new IllegalArgumentException("El préstamo no puede ser nulo.");
+        }
+        if (prestamo.estaActivo() && tienePrestamoActivo()) {
+            throw new IllegalStateException("El asociado ya tiene un préstamo ACTIVO.");
+        }
+        if (!prestamos.contains(prestamo)) {
+            prestamos.add(prestamo);
+        }
+    }
+
+    /**
+     * Indica si el asociado tiene algún préstamo en estado ACTIVO.
+     *
+     * @return {@code true} si tiene un préstamo activo
+     */
+    public boolean tienePrestamoActivo() {
+        for (Prestamo p : prestamos) {
+            if (p.estaActivo()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Obtiene los préstamos registrados del asociado.
+     *
+     * @return lista no modificable de préstamos
+     */
+    public List<Prestamo> getPrestamos() {
+        return Collections.unmodifiableList(prestamos);
     }
 
     /**
@@ -140,7 +210,7 @@ public class Asociado {
      *
      * @param monto monto a retirar; debe ser positivo y no mayor al saldo
      * @throws IllegalArgumentException si el monto es cero, negativo o
-     *         mayor al saldo de aportes
+     * mayor al saldo de aportes
      */
     public void retirarAporte(double monto) {
         if (monto <= 0) {
@@ -192,4 +262,3 @@ public class Asociado {
                 + sucursal.getNombre() + " - aportes: " + saldoAportes;
     }
 }
-
