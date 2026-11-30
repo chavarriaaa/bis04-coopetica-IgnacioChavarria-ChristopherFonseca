@@ -6,13 +6,21 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Representa un préstamo otorgado dentro de CoopeTica junto con su plan de cuotas.
+ * Representa un préstamo otorgado dentro de CoopeTica junto con su plan de
+ * cuotas y el control de su estado y saldo pendiente.
  */
 public class Prestamo {
 
+    /**
+     * Estados posibles de un préstamo dentro del ciclo de vida de la
+     * cooperativa.
+     */
     public enum Estado {
+        /** Préstamo vigente y disponible para gestión o pago de cuotas. */
         ACTIVO,
+        /** Préstamo liquidado cuyo saldo pendiente llegó a cero. */
         PAGADO,
+        /** Préstamo cancelado sin cuotas pagadas ni saldo vigente. */
         ANULADO
     }
 
@@ -24,11 +32,27 @@ public class Prestamo {
     private Estado estado;
     private List<Cuota> cuotas;
 
+    /**
+     * Crea un préstamo vacío en estado {@link Estado#ACTIVO} y sin cuotas
+     * generadas.
+     */
     public Prestamo() {
         this.estado = Estado.ACTIVO;
         this.cuotas = new ArrayList<>();
     }
 
+    /**
+     * Crea un préstamo inicializando sus datos principales en estado
+     * {@link Estado#ACTIVO}.
+     *
+     * @param numero número identificador del préstamo (debe ser mayor que cero)
+     * @param monto monto original del préstamo (debe ser mayor que cero)
+     * @param tasaInteres tasa de interés aplicada al préstamo (no puede ser
+     * negativa)
+     * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que
+     * cero)
+     * @param saldoPendiente saldo pendiente inicial (no puede ser negativo)
+     */
     public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses, double saldoPendiente) {
         setNumero(numero);
         setMonto(monto);
@@ -39,6 +63,16 @@ public class Prestamo {
         this.cuotas = new ArrayList<>();
     }
 
+    /**
+     * Genera la lista de cuotas mensuales a partir de la fecha indicada y
+     * actualiza el saldo pendiente total del préstamo.
+     *
+     * @param fechaPrimeraCuota fecha de vencimiento de la primera cuota (no
+     * puede ser nula)
+     * @throws IllegalStateException si el préstamo no está {@link Estado#ACTIVO}
+     * o si las cuotas ya fueron generadas
+     * @throws IllegalArgumentException si {@code fechaPrimeraCuota} es nula
+     */
     public void generarCuotas(LocalDate fechaPrimeraCuota) {
         if (this.estado != Estado.ACTIVO) {
             throw new IllegalStateException("Solo se pueden generar cuotas en un préstamo ACTIVO.");
@@ -62,6 +96,15 @@ public class Prestamo {
         this.saldoPendiente = Math.round((montoCuota * this.plazoMeses) * 100.0) / 100.0;
     }
 
+    /**
+     * Marca una cuota específica como pagada, descuenta su monto del saldo
+     * pendiente y cambia el estado a {@link Estado#PAGADO} si el saldo llega a
+     * cero.
+     *
+     * @param numeroCuota número de cuota a registrar como pagada
+     * @throws IllegalStateException si el préstamo no está {@link Estado#ACTIVO}
+     * @throws IllegalArgumentException si no existe una cuota con ese número
+     */
     public void marcarCuotaPagada(int numeroCuota) {
         if (this.estado != Estado.ACTIVO) {
             throw new IllegalStateException("El préstamo no está ACTIVO.");
@@ -83,6 +126,14 @@ public class Prestamo {
         throw new IllegalArgumentException("No se encontró la cuota #" + numeroCuota + ".");
     }
 
+    /**
+     * Anula el préstamo dejando su saldo pendiente en cero y cambiando su estado
+     * a {@link Estado#ANULADO}, siempre que no esté pagado, ya anulado o tenga
+     * cuotas pagadas.
+     *
+     * @throws IllegalStateException si el préstamo está pagado, ya anulado o
+     * posee cuotas pagadas
+     */
     public void anular() {
         if (this.estado == Estado.PAGADO) {
             throw new IllegalStateException("No se puede anular un préstamo ya pagado.");
@@ -99,14 +150,31 @@ public class Prestamo {
         this.saldoPendiente = 0.0;
     }
 
+    /**
+     * Indica si el préstamo se encuentra actualmente en estado
+     * {@link Estado#ACTIVO}.
+     *
+     * @return {@code true} si está activo; {@code false} en caso contrario
+     */
     public boolean estaActivo() {
         return this.estado == Estado.ACTIVO;
     }
 
+    /**
+     * Obtiene el número identificador del préstamo.
+     *
+     * @return número del préstamo
+     */
     public int getNumero() {
         return numero;
     }
 
+    /**
+     * Asigna el número identificador del préstamo.
+     *
+     * @param numero número mayor que cero
+     * @throws IllegalArgumentException si el número es menor o igual que cero
+     */
     public void setNumero(int numero) {
         if (numero <= 0) {
             throw new IllegalArgumentException("El número de préstamo debe ser mayor que cero.");
@@ -114,10 +182,21 @@ public class Prestamo {
         this.numero = numero;
     }
 
+    /**
+     * Obtiene el monto original del préstamo.
+     *
+     * @return monto del préstamo
+     */
     public double getMonto() {
         return monto;
     }
 
+    /**
+     * Asigna el monto original del préstamo.
+     *
+     * @param monto monto mayor que cero
+     * @throws IllegalArgumentException si el monto es menor o igual que cero
+     */
     public void setMonto(double monto) {
         if (monto <= 0) {
             throw new IllegalArgumentException("El monto debe ser mayor que cero.");
@@ -125,10 +204,21 @@ public class Prestamo {
         this.monto = monto;
     }
 
+    /**
+     * Obtiene la tasa de interés del préstamo.
+     *
+     * @return tasa de interés
+     */
     public double getTasaInteres() {
         return tasaInteres;
     }
 
+    /**
+     * Asigna la tasa de interés del préstamo.
+     *
+     * @param tasaInteres tasa mayor o igual que cero
+     * @throws IllegalArgumentException si la tasa es negativa
+     */
     public void setTasaInteres(double tasaInteres) {
         if (tasaInteres < 0) {
             throw new IllegalArgumentException("La tasa de interés no puede ser negativa.");
@@ -136,10 +226,21 @@ public class Prestamo {
         this.tasaInteres = tasaInteres;
     }
 
+    /**
+     * Obtiene el plazo del préstamo en meses.
+     *
+     * @return plazo en meses
+     */
     public int getPlazoMeses() {
         return plazoMeses;
     }
 
+    /**
+     * Asigna el plazo del préstamo en meses.
+     *
+     * @param plazoMeses cantidad de meses mayor que cero
+     * @throws IllegalArgumentException si el plazo es menor o igual que cero
+     */
     public void setPlazoMeses(int plazoMeses) {
         if (plazoMeses <= 0) {
             throw new IllegalArgumentException("El plazo en meses debe ser mayor que cero.");
@@ -147,10 +248,21 @@ public class Prestamo {
         this.plazoMeses = plazoMeses;
     }
 
+    /**
+     * Obtiene el saldo pendiente actual del préstamo.
+     *
+     * @return saldo pendiente
+     */
     public double getSaldoPendiente() {
         return saldoPendiente;
     }
 
+    /**
+     * Asigna el saldo pendiente del préstamo.
+     *
+     * @param saldoPendiente saldo mayor o igual que cero
+     * @throws IllegalArgumentException si el saldo es negativo
+     */
     public void setSaldoPendiente(double saldoPendiente) {
         if (saldoPendiente < 0) {
             throw new IllegalArgumentException("El saldo pendiente no puede ser negativo.");
@@ -158,10 +270,21 @@ public class Prestamo {
         this.saldoPendiente = saldoPendiente;
     }
 
+    /**
+     * Obtiene el estado actual del préstamo.
+     *
+     * @return estado del préstamo
+     */
     public Estado getEstado() {
         return estado;
     }
 
+    /**
+     * Asigna el estado del préstamo.
+     *
+     * @param estado estado no nulo
+     * @throws IllegalArgumentException si el estado es nulo
+     */
     public void setEstado(Estado estado) {
         if (estado == null) {
             throw new IllegalArgumentException("El estado no puede ser nulo.");
@@ -169,10 +292,21 @@ public class Prestamo {
         this.estado = estado;
     }
 
+    /**
+     * Devuelve una vista no modificable de las cuotas asociadas al préstamo.
+     *
+     * @return lista inmutable de cuotas
+     */
     public List<Cuota> getCuotas() {
         return Collections.unmodifiableList(cuotas);
     }
 
+    /**
+     * Reemplaza la lista interna de cuotas del préstamo por una copia nueva.
+     *
+     * @param cuotas lista de cuotas no nula
+     * @throws IllegalArgumentException si la lista es nula
+     */
     public void setCuotas(List<Cuota> cuotas) {
         if (cuotas == null) {
             throw new IllegalArgumentException("La lista de cuotas no puede ser nula.");
@@ -180,6 +314,12 @@ public class Prestamo {
         this.cuotas = new ArrayList<>(cuotas);
     }
 
+    /**
+     * Devuelve una representación en texto con los datos principales y cuotas
+     * del préstamo.
+     *
+     * @return cadena descriptiva del préstamo
+     */
     @Override
     public String toString() {
         return "Prestamo{"
