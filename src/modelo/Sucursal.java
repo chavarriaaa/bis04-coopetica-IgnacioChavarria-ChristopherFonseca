@@ -1,6 +1,9 @@
 
 package modelo;
-
+/**
+ * Representa una sucursal de CoopeTica R.L.
+ * El código de una sucursal no cambia una vez creada.
+ */
 public class Sucursal {
     
   private final String codigo;
