@@ -82,6 +82,20 @@ public class VentanaPrincipal extends JFrame {
         btnCuentas.addActionListener(e -> new VentanaCuentas(cooperativa).setVisible(true));
         panel.add(btnCuentas);
 
+        JButton btnPrestamos = new JButton("Préstamos");
+        btnPrestamos.addActionListener(e -> {
+            new VentanaPrestamos(cooperativa).setVisible(true);
+            actualizarResumen();
+        });
+        panel.add(btnPrestamos);
+
+        JButton btnReportes = new JButton("Reportes");
+        btnReportes.addActionListener(e -> {
+            new VentanaReportes(cooperativa).setVisible(true);
+            actualizarResumen();
+        });
+        panel.add(btnReportes);
+
         btnGuardar.addActionListener(e -> {
             if (guardar()) {
                 JOptionPane.showMessageDialog(this, "Los datos se guardaron correctamente.",
@@ -114,7 +128,6 @@ public class VentanaPrincipal extends JFrame {
         if (guardar()) {
             dispose();
             System.exit(0);
-            return;
         }
         int opcion = JOptionPane.showConfirmDialog(this,
                 "¿Desea salir sin guardar?", "Salir",
