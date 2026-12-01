@@ -89,6 +89,13 @@ public class VentanaPrincipal extends JFrame {
         });
         panel.add(btnPrestamos);
 
+        JButton btnReportes = new JButton("Reportes");
+        btnReportes.addActionListener(e -> {
+            new VentanaReportes(cooperativa).setVisible(true);
+            actualizarResumen();
+        });
+        panel.add(btnReportes);
+
         btnGuardar.addActionListener(e -> {
             if (guardar()) {
                 JOptionPane.showMessageDialog(this, "Los datos se guardaron correctamente.",
