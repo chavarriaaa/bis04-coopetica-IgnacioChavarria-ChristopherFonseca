@@ -74,25 +74,28 @@ public class VentanaPrincipal extends JFrame {
         JButton btnSalir = new JButton("Guardar y salir");
         btnSalir.addActionListener(e -> guardarYSalir());
 
+        // Si querés activar estos dos, verificá antes sus constructores en VentanaAsociados y VentanaSucursales:
+        // JButton btnAsociados = new JButton("Asociados");
+        // btnAsociados.addActionListener(e -> {
+        //     new VentanaAsociados(cooperativa).setVisible(true);
+        //     actualizarResumen();
+        // });
+        // panel.add(btnAsociados);
+        //
+        // JButton btnSucursales = new JButton("Sucursales");
+        // btnSucursales.addActionListener(e -> {
+        //     new VentanaSucursales(cooperativa).setVisible(true);
+        //     actualizarResumen();
+        // });
+        // panel.add(btnSucursales);
+
         JButton btnAportes = new JButton("Aportes");
         btnAportes.addActionListener(e -> new VentanaAportes(this, cooperativa).setVisible(true));
         panel.add(btnAportes);
-        JButton btnSucursales = new JButton("Sucursales");
-        btnSucursales.addActionListener(e -> new VentanaSucursales(this, cooperativa).setVisible(true));
-        panel.add(btnSucursales);
-
-        JButton btnAsociados = new JButton("Asociados");
-        btnAsociados.addActionListener(e -> new VentanaAsociados(this, cooperativa).setVisible(true));
-        panel.add(btnAsociados);
-        
 
         JButton btnCuentas = new JButton("Cuentas");
         btnCuentas.addActionListener(e -> new VentanaCuentas(cooperativa).setVisible(true));
         panel.add(btnCuentas);
-        
-        JButton btnPrestamos = new JButton("Préstamos");
-        btnPrestamos.addActionListener(e -> new VentanaPrestamos(cooperativa).setVisible(true));
-        panel.add(btnPrestamos);
 
         JButton btnPrestamos = new JButton("Préstamos");
         btnPrestamos.addActionListener(e -> {
