@@ -42,8 +42,8 @@ public class CuentaCorriente extends Cuenta {
         if (limiteSobregiro < 0) {
             throw new IllegalArgumentException("El límite de sobregiro no puede ser negativo.");
         }
-        if (comisionSobregiro < 0) {
-            throw new IllegalArgumentException("La comisión por sobregiro no puede ser negativa.");
+        if (!Double.isFinite(comisionSobregiro) || comisionSobregiro < 0) {
+            throw new IllegalArgumentException("La comisión por sobregiro debe ser finita y no negativa.");
         }
         if (Double.isNaN(saldo) || Double.isInfinite(saldo) || saldo < -limiteSobregiro) {
             throw new IllegalArgumentException("El saldo no es válido o excede el límite de sobregiro.");
@@ -97,6 +97,36 @@ public class CuentaCorriente extends Cuenta {
     }
 
     /**
+     * Crea una cuenta corriente cargando un estado previo (por ejemplo, desde persistencia).
+     *
+     * @param numeroCuenta identificador único de la cuenta
+     * @param titular asociado dueño de la cuenta
+     * @param saldo saldo actual de la cuenta
+     * @param limiteSobregiro monto máximo permitido de sobregiro (finito y no negativo)
+     * @param comisionSobregiro comisión por sobregiro (finita y no negativa)
+     * @param comisionAplicadaEnSobregiro indica si ya se aplicó la comisión en el sobregiro actual
+     * @throws IllegalArgumentException si algún parámetro es inválido o el saldo excede el límite permitido
+     */
+    public CuentaCorriente(String numeroCuenta, Asociado titular, double saldo,
+                           double limiteSobregiro, double comisionSobregiro,
+                           boolean comisionAplicadaEnSobregiro) {
+        super(numeroCuenta, titular, 0.0);
+        if (!Double.isFinite(limiteSobregiro) || limiteSobregiro < 0) {
+            throw new IllegalArgumentException("El límite de sobregiro debe ser finito y no negativo.");
+        }
+        if (!Double.isFinite(comisionSobregiro) || comisionSobregiro < 0) {
+            throw new IllegalArgumentException("La comisión por sobregiro debe ser finita y no negativa.");
+        }
+        if (!Double.isFinite(saldo) || saldo < -limiteSobregiro) {
+            throw new IllegalArgumentException("El saldo no es válido o excede el límite de sobregiro.");
+        }
+        this.limiteSobregiro = limiteSobregiro;
+        this.comisionSobregiro = comisionSobregiro;
+        this.comisionAplicadaEnSobregiro = comisionAplicadaEnSobregiro;
+        setSaldo(saldo);
+    }
+
+    /**
      * Obtiene el límite de sobregiro de la cuenta corriente.
      *
      * @return límite de sobregiro
@@ -139,7 +169,7 @@ public class CuentaCorriente extends Cuenta {
     public void retirar(double monto) {
         validarMontoPositivo(monto, "retirar");
         double disponibleTotal = getSaldo() + limiteSobregiro;
-        if (monto > disponibleTotal) {
+        if (!Double.isFinite(disponibleTotal) || monto > disponibleTotal) {
             throw new IllegalArgumentException("El monto excede el saldo disponible y el límite de sobregiro.");
         }
         setSaldo(getSaldo() - monto);
