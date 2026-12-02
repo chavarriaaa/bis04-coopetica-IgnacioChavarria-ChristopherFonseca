@@ -30,6 +30,12 @@ public class VentanaPrestamos extends JFrame {
     private final JTextField txtNumeroCuota = new JTextField(8);
     private final JTextArea txtResultado = new JTextArea(11, 46);
 
+    /**
+     * Crea la ventana de gestión de préstamos vinculada a la cooperativa.
+     *
+     * @param cooperativa instancia de la cooperativa (no puede ser nula)
+     * @throws IllegalArgumentException si {@code cooperativa} es nula
+     */
     public VentanaPrestamos(Cooperativa cooperativa) {
         super("CoopeTica R.L. - Gestión de Préstamos");
         if (cooperativa == null) {
@@ -76,7 +82,7 @@ public class VentanaPrestamos extends JFrame {
 
         txtResultado.setEditable(false);
         add(panelNorte, BorderLayout.NORTH);
-        add(new JScrollPane(txtResultado), BorderLayout.CENTER);
+        add(newScrollPane(), BorderLayout.CENTER);
 
         btnCrear.addActionListener(e -> crearYAsignarPrestamo());
         btnGenerarCuotas.addActionListener(e -> generarCuotasPrestamo());
@@ -86,6 +92,10 @@ public class VentanaPrestamos extends JFrame {
 
         pack();
         setLocationRelativeTo(null);
+    }
+
+    private JScrollPane newScrollPane() {
+        return new JScrollPane(txtResultado);
     }
 
     private void crearYAsignarPrestamo() {
@@ -174,7 +184,11 @@ public class VentanaPrestamos extends JFrame {
 
     private double leerDouble(String texto, String campo) {
         try {
-            return Double.parseDouble(texto.trim());
+            double valor = Double.parseDouble(texto.trim());
+            if (!Double.isFinite(valor)) {
+                throw new IllegalArgumentException("Ingresá un número válido para " + campo + ".");
+            }
+            return valor;
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Ingresá un número válido para " + campo + ".");
         }
