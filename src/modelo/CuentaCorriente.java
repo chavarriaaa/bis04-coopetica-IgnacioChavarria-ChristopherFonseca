@@ -1,8 +1,8 @@
 package modelo;
 
 /**
- * Representa una cuenta corriente asociada a un {@link Asociado},
- * con límite de sobregiro y comisión por sobregiro.
+ * Representa una cuenta corriente asociada a un {@link Asociado}, con límite de
+ * sobregiro y comisión por sobregiro.
  */
 public class CuentaCorriente extends Cuenta {
 
@@ -13,15 +13,21 @@ public class CuentaCorriente extends Cuenta {
     /**
      * Crea una cuenta corriente validando su límite y comisión de sobregiro.
      *
+     *
      * @param numeroCuenta identificador único de la cuenta
      * @param titular asociado dueño de la cuenta
-     * @param saldoInicial saldo inicial de la cuenta
+     * @param saldo saldo actual; no puede ser menor que el límite de sobregiro
+     * en negativo
      * @param limiteSobregiro monto máximo permitido de sobregiro (no negativo)
-     * @param comisionSobregiro comisión aplicada cuando el saldo está en sobregiro (no negativa)
+     * @param comisionSobregiro comisión aplicada cuando el saldo está en
+     * sobregiro (no negativa)
+     * @param comisionAplicadaEnSobregiro indica si la comisión del sobregiro
+     * actual ya se cobró
      * @throws IllegalArgumentException si algún parámetro es inválido
+     *
      */
     public CuentaCorriente(String numeroCuenta, Asociado titular, double saldoInicial,
-                           double limiteSobregiro, double comisionSobregiro) {
+            double limiteSobregiro, double comisionSobregiro) {
         super(numeroCuenta, titular, saldoInicial);
         if (limiteSobregiro < 0) {
             throw new IllegalArgumentException("El límite de sobregiro no puede ser negativo.");
@@ -32,6 +38,29 @@ public class CuentaCorriente extends Cuenta {
         this.limiteSobregiro = limiteSobregiro;
         this.comisionSobregiro = comisionSobregiro;
         this.comisionAplicadaEnSobregiro = false;
+    }
+
+    public CuentaCorriente(String numeroCuenta, Asociado titular, double saldo,
+            double limiteSobregiro, double comisionSobregiro,
+            boolean comisionAplicadaEnSobregiro) {
+        super(numeroCuenta, titular, 0.0);
+        if (limiteSobregiro < 0) {
+            throw new IllegalArgumentException("El límite de sobregiro no puede ser negativo.");
+        }
+        if (comisionSobregiro < 0) {
+            throw new IllegalArgumentException("La comisión por sobregiro no puede ser negativa.");
+        }
+        if (Double.isNaN(saldo) || Double.isInfinite(saldo) || saldo < -limiteSobregiro) {
+            throw new IllegalArgumentException("El saldo no es válido o excede el límite de sobregiro.");
+        }
+        this.limiteSobregiro = limiteSobregiro;
+        this.comisionSobregiro = comisionSobregiro;
+        this.comisionAplicadaEnSobregiro = comisionAplicadaEnSobregiro;
+        setSaldo(saldo);
+    }
+
+    public boolean isComisionAplicadaEnSobregiro() {
+        return comisionAplicadaEnSobregiro;
     }
 
     /**
@@ -61,7 +90,8 @@ public class CuentaCorriente extends Cuenta {
      * Retira un monto positivo permitiendo usar hasta el límite de sobregiro.
      *
      * @param monto monto a retirar
-     * @throws IllegalArgumentException si el monto no es positivo o supera saldo + límite de sobregiro
+     * @throws IllegalArgumentException si el monto no es positivo o supera
+     * saldo + límite de sobregiro
      */
     @Override
     public void retirar(double monto) {
@@ -97,33 +127,13 @@ public class CuentaCorriente extends Cuenta {
 
     @Override
     public String toString() {
-        return "CuentaCorriente{" +
-                "numeroCuenta='" + getNumeroCuenta() + '\'' +
-                ", titular=" + getTitular().getCedula() +
-                ", saldo=" + getSaldo() +
-                ", limiteSobregiro=" + limiteSobregiro +
-                ", comisionSobregiro=" + comisionSobregiro +
-                '}';
-   public CuentaCorriente(String numeroCuenta, Asociado titular, double saldo,
-                       double limiteSobregiro, double comisionSobregiro,
-                       boolean comisionAplicadaEnSobregiro) {
-    super(numeroCuenta, titular, 0.0);
-    if (limiteSobregiro < 0) {
-        throw new IllegalArgumentException("El límite de sobregiro no puede ser negativo.");
-    }
-    if (comisionSobregiro < 0) {
-        throw new IllegalArgumentException("La comisión por sobregiro no puede ser negativa.");
-    }
-    if (Double.isNaN(saldo) || Double.isInfinite(saldo) || saldo < -limiteSobregiro) {
-        throw new IllegalArgumentException("El saldo no es válido o excede el límite de sobregiro.");
-    }
-    this.limiteSobregiro = limiteSobregiro;
-    this.comisionSobregiro = comisionSobregiro;
-    this.comisionAplicadaEnSobregiro = comisionAplicadaEnSobregiro;
-    setSaldo(saldo);
-}
+        return "CuentaCorriente{"
+                + "numeroCuenta='" + getNumeroCuenta() + '\''
+                + ", titular=" + getTitular().getCedula()
+                + ", saldo=" + getSaldo()
+                + ", limiteSobregiro=" + limiteSobregiro
+                + ", comisionSobregiro=" + comisionSobregiro
+                + '}';
 
-public boolean isComisionAplicadaEnSobregiro() {
-    return comisionAplicadaEnSobregiro;
-}
     }
+}
