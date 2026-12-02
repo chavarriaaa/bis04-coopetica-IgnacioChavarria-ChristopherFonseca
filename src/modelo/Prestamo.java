@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import logica.InteresSimple;
+import logica.PoliticaInteres;
 
 /**
  * Representa un préstamo otorgado dentro de CoopeTica junto con su plan de
@@ -30,48 +32,71 @@ public class Prestamo {
     private int plazoMeses;
     private double saldoPendiente;
     private Estado estado;
+    private PoliticaInteres politicaInteres;
     private List<Cuota> cuotas;
 
     /**
-     * Crea un préstamo vacío en estado {@link Estado#ACTIVO} y sin cuotas
-     * generadas.
+     * Crea un préstamo vacío en estado {@link Estado#ACTIVO}, con política de
+     * interés simple por defecto y sin cuotas generadas.
      */
     public Prestamo() {
         this.estado = Estado.ACTIVO;
+        this.politicaInteres = new InteresSimple();
         this.cuotas = new ArrayList<>();
     }
 
     /**
      * Crea un préstamo inicializando sus datos principales en estado
-     * {@link Estado#ACTIVO}.
+     * {@link Estado#ACTIVO} y política de interés simple por defecto.
      *
      * @param numero número identificador del préstamo (debe ser mayor que cero)
      * @param monto monto original del préstamo (debe ser mayor que cero)
-     * @param tasaInteres tasa de interés aplicada al préstamo (no puede ser
+     * @param tasaInteres tasa de interés anual en porcentaje (no puede ser
      * negativa)
      * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que
      * cero)
      * @param saldoPendiente saldo pendiente inicial (no puede ser negativo)
      */
     public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses, double saldoPendiente) {
+        this(numero, monto, tasaInteres, plazoMeses, saldoPendiente, new InteresSimple());
+    }
+
+    /**
+     * Crea un préstamo inicializando sus datos principales y su política de
+     * cálculo de interés en estado {@link Estado#ACTIVO}.
+     *
+     * @param numero número identificador del préstamo (debe ser mayor que cero)
+     * @param monto monto original del préstamo (debe ser mayor que cero)
+     * @param tasaInteres tasa de interés anual en porcentaje (no puede ser
+     * negativa)
+     * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que
+     * cero)
+     * @param saldoPendiente saldo pendiente inicial (no puede ser negativo)
+     * @param politicaInteres estrategia de cálculo de intereses (no nula)
+     */
+    public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses, double saldoPendiente,
+            PoliticaInteres politicaInteres) {
         setNumero(numero);
         setMonto(monto);
         setTasaInteres(tasaInteres);
         setPlazoMeses(plazoMeses);
         setSaldoPendiente(saldoPendiente);
+        setPoliticaInteres(politicaInteres);
         this.estado = Estado.ACTIVO;
         this.cuotas = new ArrayList<>();
     }
 
     /**
-     * Genera la lista de cuotas mensuales a partir de la fecha indicada y
-     * actualiza el saldo pendiente total del préstamo.
+     * Genera la lista de cuotas mensuales usando la política de interés
+     * configurada a partir de la fecha indicada y actualiza el saldo pendiente
+     * total del préstamo.
      *
      * @param fechaPrimeraCuota fecha de vencimiento de la primera cuota (no
      * puede ser nula)
      * @throws IllegalStateException si el préstamo no está {@link Estado#ACTIVO}
      * o si las cuotas ya fueron generadas
-     * @throws IllegalArgumentException si {@code fechaPrimeraCuota} es nula
+     * @throws IllegalArgumentException si {@code fechaPrimeraCuota} es nula o si
+     * la política de interés es nula
      */
     public void generarCuotas(LocalDate fechaPrimeraCuota) {
         if (this.estado != Estado.ACTIVO) {
@@ -83,9 +108,13 @@ public class Prestamo {
         if (!this.cuotas.isEmpty()) {
             throw new IllegalStateException("Las cuotas ya fueron generadas.");
         }
+        if (this.politicaInteres == null) {
+            throw new IllegalArgumentException("La política de interés no puede ser nula.");
+        }
 
-        double base = this.saldoPendiente > 0 ? this.saldoPendiente : this.monto;
-        double total = base * (1.0 + this.tasaInteres);
+        double capitalBase = this.saldoPendiente > 0 ? this.saldoPendiente : this.monto;
+        double interesTotal = this.politicaInteres.calcularInteres(capitalBase, this.tasaInteres, this.plazoMeses);
+        double total = capitalBase + interesTotal;
         double montoCuota = Math.round((total / this.plazoMeses) * 100.0) / 100.0;
 
         for (int i = 1; i <= this.plazoMeses; i++) {
@@ -161,6 +190,28 @@ public class Prestamo {
     }
 
     /**
+     * Obtiene la política de interés asignada al préstamo.
+     *
+     * @return política de interés
+     */
+    public PoliticaInteres getPoliticaInteres() {
+        return politicaInteres;
+    }
+
+    /**
+     * Asigna la política de interés que se usará para calcular los intereses.
+     *
+     * @param politicaInteres política de interés no nula
+     * @throws IllegalArgumentException si la política es nula
+     */
+    public void setPoliticaInteres(PoliticaInteres politicaInteres) {
+        if (politicaInteres == null) {
+            throw new IllegalArgumentException("La política de interés no puede ser nula.");
+        }
+        this.politicaInteres = politicaInteres;
+    }
+
+    /**
      * Obtiene el número identificador del préstamo.
      *
      * @return número del préstamo
@@ -205,16 +256,16 @@ public class Prestamo {
     }
 
     /**
-     * Obtiene la tasa de interés del préstamo.
+     * Obtiene la tasa de interés anual del préstamo.
      *
-     * @return tasa de interés
+     * @return tasa de interés anual
      */
     public double getTasaInteres() {
         return tasaInteres;
     }
 
     /**
-     * Asigna la tasa de interés del préstamo.
+     * Asigna la tasa de interés anual del préstamo.
      *
      * @param tasaInteres tasa mayor o igual que cero
      * @throws IllegalArgumentException si la tasa es negativa
@@ -315,8 +366,8 @@ public class Prestamo {
     }
 
     /**
-     * Devuelve una representación en texto con los datos principales y cuotas
-     * del préstamo.
+     * Devuelve una representación en texto con los datos principales, política
+     * y cuotas del préstamo.
      *
      * @return cadena descriptiva del préstamo
      */
@@ -329,6 +380,7 @@ public class Prestamo {
                 + ", plazoMeses=" + plazoMeses
                 + ", saldoPendiente=" + saldoPendiente
                 + ", estado=" + estado
+                + ", politicaInteres=" + politicaInteres
                 + ", cuotas=" + cuotas
                 + '}';
     }
