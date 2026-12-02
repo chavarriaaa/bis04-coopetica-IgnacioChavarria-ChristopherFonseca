@@ -16,7 +16,7 @@ public abstract class Cuenta {
      *
      * @param numeroCuenta identificador único de la cuenta
      * @param titular asociado dueño de la cuenta
-     * @param saldoInicial saldo inicial de la cuenta
+     * @param saldoInicial saldo inicial de la cuenta (finito y no negativo)
      * @throws IllegalArgumentException si los datos son inválidos o el saldo es negativo
      */
     public Cuenta(String numeroCuenta, Asociado titular, double saldoInicial) {
@@ -27,7 +27,7 @@ public abstract class Cuenta {
             throw new IllegalArgumentException("El titular de la cuenta es obligatorio.");
         }
         if (!Double.isFinite(saldoInicial) || saldoInicial < 0) {
-            throw new IllegalArgumentException("El saldo inicial no es válido o no puede ser negativo.");
+            throw new IllegalArgumentException("El saldo inicial debe ser un número finito y no negativo.");
         }
         this.numeroCuenta = numeroCuenta.trim();
         this.titular = titular;
@@ -77,7 +77,7 @@ public abstract class Cuenta {
      */
     protected void setSaldo(double nuevoSaldo) {
         if (!Double.isFinite(nuevoSaldo)) {
-            throw new IllegalArgumentException("El saldo no es válido.");
+            throw new IllegalArgumentException("El saldo debe ser un número finito.");
         }
         this.saldo = nuevoSaldo;
     }
@@ -85,8 +85,8 @@ public abstract class Cuenta {
     /**
      * Deposita un monto positivo en la cuenta.
      *
-     * @param monto monto a depositar
-     * @throws IllegalArgumentException si el monto es menor o igual a cero o no es finito
+     * @param monto monto a depositar (finito y mayor que cero)
+     * @throws IllegalArgumentException si el monto es inválido o menor o igual a cero
      */
     public void depositar(double monto) {
         validarMontoPositivo(monto, "depositar");
@@ -96,8 +96,8 @@ public abstract class Cuenta {
     /**
      * Retira un monto de la cuenta si respeta el saldo mínimo permitido.
      *
-     * @param monto monto a retirar
-     * @throws IllegalArgumentException si el monto no es positivo, no es finito o supera el límite permitido
+     * @param monto monto a retirar (finito y mayor que cero)
+     * @throws IllegalArgumentException si el monto no es positivo o supera el límite permitido
      */
     public void retirar(double monto) {
         validarMontoPositivo(monto, "retirar");
@@ -118,11 +118,11 @@ public abstract class Cuenta {
      *
      * @param monto monto a validar
      * @param operacion nombre de la operación
-     * @throws IllegalArgumentException si el monto es menor o igual a cero, NaN o infinito
+     * @throws IllegalArgumentException si el monto es inválido o menor o igual a cero
      */
     protected void validarMontoPositivo(double monto, String operacion) {
         if (!Double.isFinite(monto) || monto <= 0) {
-            throw new IllegalArgumentException("El monto para " + operacion + " debe ser un número finito mayor que cero.");
+            throw new IllegalArgumentException("El monto para " + operacion + " debe ser finito y mayor que cero.");
         }
     }
 
