@@ -41,7 +41,7 @@ public class Asociado {
      * @param nombre nombre completo; no puede estar vacío
      * @param numeroAsociado número de asociado; no puede estar vacío
      * @param sucursal sucursal a la que pertenece; no puede ser nula
-     * @param saldoAportes saldo inicial; no puede ser negativo
+     * @param saldoAportes saldo inicial; no puede ser negativo ni NaN/infinito
      * @throws IllegalArgumentException si algún dato es inválido
      */
     public Asociado(String cedula, String nombre, String numeroAsociado,
@@ -58,8 +58,8 @@ public class Asociado {
         if (sucursal == null) {
             throw new IllegalArgumentException("La sucursal es obligatoria.");
         }
-        if (saldoAportes < 0) {
-            throw new IllegalArgumentException("El saldo no puede ser negativo.");
+        if (!Double.isFinite(saldoAportes) || saldoAportes < 0) {
+            throw new IllegalArgumentException("El saldo no es válido o no puede ser negativo.");
         }
         this.cedula = cedula.trim();
         this.nombre = nombre.trim();
@@ -195,12 +195,12 @@ public class Asociado {
     /**
      * Deposita un aporte.
      *
-     * @param monto monto a depositar; debe ser positivo
-     * @throws IllegalArgumentException si el monto es cero o negativo
+     * @param monto monto a depositar; debe ser positivo y finito
+     * @throws IllegalArgumentException si el monto es cero, negativo, NaN o infinito
      */
     public void depositarAporte(double monto) {
-        if (monto <= 0) {
-            throw new IllegalArgumentException("El monto debe ser positivo.");
+        if (!Double.isFinite(monto) || monto <= 0) {
+            throw new IllegalArgumentException("El monto debe ser un número finito positivo.");
         }
         saldoAportes += monto;
     }
@@ -208,13 +208,13 @@ public class Asociado {
     /**
      * Retira un aporte.
      *
-     * @param monto monto a retirar; debe ser positivo y no mayor al saldo
-     * @throws IllegalArgumentException si el monto es cero, negativo o
+     * @param monto monto a retirar; debe ser positivo, finito y no mayor al saldo
+     * @throws IllegalArgumentException si el monto es cero, negativo, NaN, infinito o
      * mayor al saldo de aportes
      */
     public void retirarAporte(double monto) {
-        if (monto <= 0) {
-            throw new IllegalArgumentException("El monto debe ser positivo.");
+        if (!Double.isFinite(monto) || monto <= 0) {
+            throw new IllegalArgumentException("El monto debe ser un número finito positivo.");
         }
         if (monto > saldoAportes) {
             throw new IllegalArgumentException("El saldo de aportes es insuficiente.");

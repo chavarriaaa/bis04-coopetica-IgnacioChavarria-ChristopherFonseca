@@ -32,22 +32,24 @@ public class Prestamo {
     private int plazoMeses;
     private double saldoPendiente;
     private Estado estado;
+    private PoliticaInteres politicaInteres;
     private List<Cuota> cuotas;
     private PoliticaInteres politicaInteres;
 
     /**
-     * Crea un préstamo vacío en estado {@link Estado#ACTIVO} y sin cuotas
-     * generadas.
+     * Crea un préstamo vacío en estado {@link Estado#ACTIVO}, con política de
+     * interés simple por defecto y sin cuotas generadas.
      */
     public Prestamo() {
         this.estado = Estado.ACTIVO;
+        this.politicaInteres = new InteresSimple();
         this.cuotas = new ArrayList<>();
         this.politicaInteres = new InteresSimple();
     }
 
     /**
      * Crea un préstamo inicializando sus datos principales en estado
-     * {@link Estado#ACTIVO}.
+     * {@link Estado#ACTIVO} y política de interés simple por defecto.
      *
      * @param numero número identificador del préstamo (debe ser mayor que cero)
      * @param monto monto original del préstamo (finito y mayor que cero)
@@ -72,6 +74,19 @@ public class Prestamo {
      */
     public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses,
                     double saldoPendiente, PoliticaInteres politicaInteres) {
+     * cálculo de interés en estado {@link Estado#ACTIVO}.
+     *
+     * @param numero número identificador del préstamo (debe ser mayor que cero)
+     * @param monto monto original del préstamo (debe ser mayor que cero)
+     * @param tasaInteres tasa de interés anual en porcentaje (no puede ser
+     * negativa)
+     * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que
+     * cero)
+     * @param saldoPendiente saldo pendiente inicial (no puede ser negativo)
+     * @param politicaInteres estrategia de cálculo de intereses (no nula)
+     */
+    public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses, double saldoPendiente,
+            PoliticaInteres politicaInteres) {
         setNumero(numero);
         setMonto(monto);
         setTasaInteres(tasaInteres);
@@ -102,6 +117,9 @@ public class Prestamo {
         if (!this.cuotas.isEmpty()) {
             throw new IllegalStateException("Las cuotas ya fueron generadas.");
         }
+        if (this.politicaInteres == null) {
+            throw new IllegalArgumentException("La política de interés no puede ser nula.");
+        }
 
         PoliticaInteres politica = this.politicaInteres != null ? this.politicaInteres : new InteresSimple();
         double base = this.saldoPendiente > 0 ? this.saldoPendiente : this.monto;
@@ -115,6 +133,9 @@ public class Prestamo {
             throw new IllegalArgumentException("El total calculado del préstamo no es válido.");
         }
 
+        double capitalBase = this.saldoPendiente > 0 ? this.saldoPendiente : this.monto;
+        double interesTotal = this.politicaInteres.calcularInteres(capitalBase, this.tasaInteres, this.plazoMeses);
+        double total = capitalBase + interesTotal;
         double montoCuota = Math.round((total / this.plazoMeses) * 100.0) / 100.0;
 
         for (int i = 1; i <= this.plazoMeses; i++) {
@@ -254,16 +275,16 @@ public class Prestamo {
     }
 
     /**
-     * Obtiene la tasa de interés del préstamo.
+     * Obtiene la tasa de interés anual del préstamo.
      *
-     * @return tasa de interés
+     * @return tasa de interés anual
      */
     public double getTasaInteres() {
         return tasaInteres;
     }
 
     /**
-     * Asigna la tasa de interés del préstamo.
+     * Asigna la tasa de interés anual del préstamo.
      *
      * @param tasaInteres tasa finita y mayor o igual que cero
      * @throws IllegalArgumentException si la tasa no es finita o es negativa
@@ -364,8 +385,8 @@ public class Prestamo {
     }
 
     /**
-     * Devuelve una representación en texto con los datos principales y cuotas
-     * del préstamo.
+     * Devuelve una representación en texto con los datos principales, política
+     * y cuotas del préstamo.
      *
      * @return cadena descriptiva del préstamo
      */
@@ -378,6 +399,7 @@ public class Prestamo {
                 + ", plazoMeses=" + plazoMeses
                 + ", saldoPendiente=" + saldoPendiente
                 + ", estado=" + estado
+                + ", politicaInteres=" + politicaInteres
                 + ", cuotas=" + cuotas
                 + '}';
     }
