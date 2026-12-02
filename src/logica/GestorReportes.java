@@ -15,10 +15,21 @@ public class GestorReportes {
 
     private final Cooperativa cooperativa;
 
+    /**
+     * Crea un gestor de reportes asociado a una cooperativa.
+     *
+     * @param cooperativa instancia de la cooperativa a consultar
+     */
     public GestorReportes(Cooperativa cooperativa) {
         this.cooperativa = cooperativa;
     }
 
+    /**
+     * Genera un reporte general con el nombre de la cooperativa y el total de
+     * sucursales y asociados registrados.
+     *
+     * @return texto con el reporte general
+     */
     public String generarReporteGeneral() {
         StringBuilder sb = new StringBuilder();
         String nombreCoop = (cooperativa != null) ? cooperativa.getNombre() : "CoopeTica R.L.";
@@ -28,6 +39,11 @@ public class GestorReportes {
         return sb.toString();
     }
 
+    /**
+     * Genera un reporte en texto con la lista de sucursales registradas.
+     *
+     * @return texto con el reporte de sucursales
+     */
     public String generarReporteSucursales() {
         ArrayList<Sucursal> lista = obtenerListaSucursales();
         StringBuilder sb = new StringBuilder();
@@ -42,6 +58,11 @@ public class GestorReportes {
         return sb.toString();
     }
 
+    /**
+     * Genera un reporte en texto con la lista de asociados registrados.
+     *
+     * @return texto con el reporte de asociados
+     */
     public String generarReporteAsociados() {
         ArrayList<Asociado> lista = obtenerListaAsociados();
         StringBuilder sb = new StringBuilder();
@@ -56,6 +77,15 @@ public class GestorReportes {
         return sb.toString();
     }
 
+    /**
+     * Abre un cuadro de diálogo para guardar el contenido de un reporte en un
+     * archivo de texto ({@code .txt}).
+     *
+     * @param padre componente padre para centrar los diálogos
+     * @param contenidoReporte texto del reporte que se va a guardar
+     * @param nombreSugerido nombre sugerido para el archivo a exportar
+     * @return {@code true} si el reporte se guardó correctamente; {@code false} en caso contrario
+     */
     public boolean exportarReporteConChooser(Component padre, String contenidoReporte, String nombreSugerido) {
         if (contenidoReporte == null || contenidoReporte.isBlank()) {
             JOptionPane.showMessageDialog(
@@ -81,6 +111,19 @@ public class GestorReportes {
         File archivo = chooser.getSelectedFile();
         if (!archivo.getName().toLowerCase().endsWith(".txt")) {
             archivo = new File(archivo.getAbsolutePath() + ".txt");
+        }
+
+        if (archivo.exists()) {
+            int confirmar = JOptionPane.showConfirmDialog(
+                    padre,
+                    "El archivo ya existe. ¿Desea sobrescribirlo?",
+                    "Confirmar sobrescritura",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+            if (confirmar != JOptionPane.YES_OPTION) {
+                return false;
+            }
         }
 
         try (PrintWriter out = new PrintWriter(archivo, StandardCharsets.UTF_8)) {

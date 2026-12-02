@@ -30,6 +30,12 @@ public class VentanaCuentas extends JFrame {
     private final JTextField txtMonto = new JTextField(12);
     private final JTextArea txtResultado = new JTextArea(10, 42);
 
+    /**
+     * Crea la ventana de gestión de cuentas vinculada a la cooperativa.
+     *
+     * @param cooperativa instancia de la cooperativa (no puede ser nula)
+     * @throws IllegalArgumentException si {@code cooperativa} es nula
+     */
     public VentanaCuentas(Cooperativa cooperativa) {
         super("CoopeTica R.L. - Gestión de Cuentas");
         if (cooperativa == null) {
@@ -161,7 +167,11 @@ public class VentanaCuentas extends JFrame {
 
     private double leerMonto() {
         try {
-            return Double.parseDouble(txtMonto.getText().trim());
+            double valor = Double.parseDouble(txtMonto.getText().trim());
+            if (!Double.isFinite(valor)) {
+                throw new IllegalArgumentException("Ingresá un monto numérico válido.");
+            }
+            return valor;
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Ingresá un monto numérico válido.");
         }
