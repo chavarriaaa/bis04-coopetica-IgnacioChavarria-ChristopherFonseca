@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import logica.Cooperativa;
+import logica.InteresSimple;
+import logica.InteresCompuesto;
 import modelo.Asociado;
 import modelo.Cuenta;
 import modelo.CuentaAhorro;
@@ -188,6 +190,39 @@ public class GestorPersistenciaTest {
     public void unSaldoInfinitoEnElArchivoLanzaExcepcion() throws IOException {
         escribirArchivo("sucursales.txt", "S01;Centro\n");
         escribirArchivo("asociados.txt", "1-1111-1111;Ana Mora;A001;S01;Infinity\n");
+        assertThrows(IOException.class, () -> gestor.cargarTodo());
+    }
+
+    @Test
+    public void guardarYCargarConservaLaPoliticaDeInteres() throws IOException {
+        Cooperativa c = crearConAsociado();
+        c.asignarPrestamo("1-1111-1111", new Prestamo(1, 120000, 12, 6, 120000, new InteresCompuesto()));
+
+        gestor.guardarTodo(c);
+        Cooperativa cargada = gestor.cargarTodo();
+
+        Prestamo leido = cargada.buscarAsociado("1-1111-1111").getPrestamos().get(0);
+        assertTrue(leido.getPoliticaInteres() instanceof InteresCompuesto);
+        assertEquals(12, leido.getTasaInteres(), 0.001);
+    }
+
+    @Test
+    public void unPrestamoSinPoliticaEnElArchivoSeCargaConInteresSimple() throws IOException {
+        escribirArchivo("sucursales.txt", "S01;Centro\n");
+        escribirArchivo("asociados.txt", "1-1111-1111;Ana Mora;A001;S01;0.0\n");
+        escribirArchivo("prestamos.txt", "1;1-1111-1111;1000.0;10.0;5;1000.0;ACTIVO\n");
+
+        Cooperativa cargada = gestor.cargarTodo();
+
+        Prestamo leido = cargada.buscarAsociado("1-1111-1111").getPrestamos().get(0);
+        assertTrue(leido.getPoliticaInteres() instanceof InteresSimple);
+    }
+
+    @Test
+    public void unaPoliticaDesconocidaEnElArchivoLanzaExcepcion() throws IOException {
+        escribirArchivo("sucursales.txt", "S01;Centro\n");
+        escribirArchivo("asociados.txt", "1-1111-1111;Ana Mora;A001;S01;0.0\n");
+        escribirArchivo("prestamos.txt", "1;1-1111-1111;1000.0;10.0;5;1000.0;ACTIVO;FRANCES\n");
         assertThrows(IOException.class, () -> gestor.cargarTodo());
     }
 }

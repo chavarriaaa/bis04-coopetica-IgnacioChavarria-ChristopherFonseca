@@ -18,11 +18,17 @@ public class Prestamo {
      * cooperativa.
      */
     public enum Estado {
-        /** Préstamo vigente y disponible para gestión o pago de cuotas. */
+        /**
+         * Préstamo vigente y disponible para gestión o pago de cuotas.
+         */
         ACTIVO,
-        /** Préstamo liquidado cuyo saldo pendiente llegó a cero. */
+        /**
+         * Préstamo liquidado cuyo saldo pendiente llegó a cero.
+         */
         PAGADO,
-        /** Préstamo cancelado sin cuotas pagadas ni saldo vigente. */
+        /**
+         * Préstamo cancelado sin cuotas pagadas ni saldo vigente.
+         */
         ANULADO
     }
 
@@ -34,7 +40,6 @@ public class Prestamo {
     private Estado estado;
     private PoliticaInteres politicaInteres;
     private List<Cuota> cuotas;
-    private PoliticaInteres politicaInteres;
 
     /**
      * Crea un préstamo vacío en estado {@link Estado#ACTIVO}, con política de
@@ -44,7 +49,6 @@ public class Prestamo {
         this.estado = Estado.ACTIVO;
         this.politicaInteres = new InteresSimple();
         this.cuotas = new ArrayList<>();
-        this.politicaInteres = new InteresSimple();
     }
 
     /**
@@ -53,8 +57,10 @@ public class Prestamo {
      *
      * @param numero número identificador del préstamo (debe ser mayor que cero)
      * @param monto monto original del préstamo (finito y mayor que cero)
-     * @param tasaInteres tasa de interés anual en porcentaje (finita y no negativa)
-     * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que cero)
+     * @param tasaInteres tasa de interés anual en porcentaje (finita y no
+     * negativa)
+     * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que
+     * cero)
      * @param saldoPendiente saldo pendiente inicial (finito y no negativo)
      */
     public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses, double saldoPendiente) {
@@ -67,23 +73,13 @@ public class Prestamo {
      *
      * @param numero número identificador del préstamo (debe ser mayor que cero)
      * @param monto monto original del préstamo (finito y mayor que cero)
-     * @param tasaInteres tasa de interés anual en porcentaje (finita y no negativa)
-     * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que cero)
-     * @param saldoPendiente saldo pendiente inicial (finito y no negativo)
-     * @param politicaInteres estrategia para calcular los intereses del préstamo
-     */
-    public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses,
-                    double saldoPendiente, PoliticaInteres politicaInteres) {
-     * cálculo de interés en estado {@link Estado#ACTIVO}.
-     *
-     * @param numero número identificador del préstamo (debe ser mayor que cero)
-     * @param monto monto original del préstamo (debe ser mayor que cero)
-     * @param tasaInteres tasa de interés anual en porcentaje (no puede ser
+     * @param tasaInteres tasa de interés anual en porcentaje (finita y no
      * negativa)
      * @param plazoMeses cantidad de cuotas mensuales del préstamo (mayor que
      * cero)
-     * @param saldoPendiente saldo pendiente inicial (no puede ser negativo)
-     * @param politicaInteres estrategia de cálculo de intereses (no nula)
+     * @param saldoPendiente saldo pendiente inicial (finito y no negativo)
+     * @param politicaInteres estrategia para calcular los intereses del
+     * préstamo
      */
     public Prestamo(int numero, double monto, double tasaInteres, int plazoMeses, double saldoPendiente,
             PoliticaInteres politicaInteres) {
@@ -102,10 +98,12 @@ public class Prestamo {
      * actualiza el saldo pendiente total del préstamo usando la
      * {@link PoliticaInteres} configurada.
      *
-     * @param fechaPrimeraCuota fecha de vencimiento de la primera cuota (no puede ser nula)
-     * @throws IllegalStateException si el préstamo no está {@link Estado#ACTIVO}
-     * o si las cuotas ya fueron generadas
-     * @throws IllegalArgumentException si {@code fechaPrimeraCuota} es nula o el total no es válido
+     * @param fechaPrimeraCuota fecha de vencimiento de la primera cuota (no
+     * puede ser nula)
+     * @throws IllegalStateException si el préstamo no está
+     * {@link Estado#ACTIVO} o si las cuotas ya fueron generadas
+     * @throws IllegalArgumentException si {@code fechaPrimeraCuota} es nula o
+     * el total no es válido
      */
     public void generarCuotas(LocalDate fechaPrimeraCuota) {
         if (this.estado != Estado.ACTIVO) {
@@ -121,9 +119,8 @@ public class Prestamo {
             throw new IllegalArgumentException("La política de interés no puede ser nula.");
         }
 
-        PoliticaInteres politica = this.politicaInteres != null ? this.politicaInteres : new InteresSimple();
         double base = this.saldoPendiente > 0 ? this.saldoPendiente : this.monto;
-        double intereses = politica.calcularInteres(base, this.tasaInteres, this.plazoMeses);
+        double intereses = this.politicaInteres.calcularInteres(base, this.tasaInteres, this.plazoMeses);
         if (!Double.isFinite(intereses) || intereses < 0) {
             throw new IllegalArgumentException("Los intereses calculados del préstamo no son válidos.");
         }
@@ -133,9 +130,6 @@ public class Prestamo {
             throw new IllegalArgumentException("El total calculado del préstamo no es válido.");
         }
 
-        double capitalBase = this.saldoPendiente > 0 ? this.saldoPendiente : this.monto;
-        double interesTotal = this.politicaInteres.calcularInteres(capitalBase, this.tasaInteres, this.plazoMeses);
-        double total = capitalBase + interesTotal;
         double montoCuota = Math.round((total / this.plazoMeses) * 100.0) / 100.0;
 
         for (int i = 1; i <= this.plazoMeses; i++) {
@@ -148,10 +142,12 @@ public class Prestamo {
 
     /**
      * Marca una cuota específica como pagada, descuenta su monto del saldo
-     * pendiente y cambia el estado a {@link Estado#PAGADO} si el saldo llega a cero.
+     * pendiente y cambia el estado a {@link Estado#PAGADO} si el saldo llega a
+     * cero.
      *
      * @param numeroCuota número de cuota a registrar como pagada
-     * @throws IllegalStateException si el préstamo no está {@link Estado#ACTIVO}
+     * @throws IllegalStateException si el préstamo no está
+     * {@link Estado#ACTIVO}
      * @throws IllegalArgumentException si no existe una cuota con ese número
      */
     public void marcarCuotaPagada(int numeroCuota) {
@@ -176,9 +172,9 @@ public class Prestamo {
     }
 
     /**
-     * Anula el préstamo dejando su saldo pendiente en cero y cambiando su estado
-     * a {@link Estado#ANULADO}, siempre que no esté pagado, ya anulado o tenga
-     * cuotas pagadas.
+     * Anula el préstamo dejando su saldo pendiente en cero y cambiando su
+     * estado a {@link Estado#ANULADO}, siempre que no esté pagado, ya anulado o
+     * tenga cuotas pagadas.
      *
      * @throws IllegalStateException si el préstamo está pagado, ya anulado o
      * posee cuotas pagadas
@@ -200,7 +196,8 @@ public class Prestamo {
     }
 
     /**
-     * Indica si el préstamo se encuentra actualmente en estado {@link Estado#ACTIVO}.
+     * Indica si el préstamo se encuentra actualmente en estado
+     * {@link Estado#ACTIVO}.
      *
      * @return {@code true} si está activo; {@code false} en caso contrario
      */
@@ -265,7 +262,8 @@ public class Prestamo {
      * Asigna el monto original del préstamo.
      *
      * @param monto monto finito y mayor que cero
-     * @throws IllegalArgumentException si el monto no es finito o es menor o igual que cero
+     * @throws IllegalArgumentException si el monto no es finito o es menor o
+     * igual que cero
      */
     public void setMonto(double monto) {
         if (!Double.isFinite(monto) || monto <= 0) {

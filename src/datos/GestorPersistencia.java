@@ -14,6 +14,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import logica.Cooperativa;
+import logica.InteresCompuesto;
+import logica.InteresSimple;
+import logica.PoliticaInteres;
 import modelo.Asociado;
 import modelo.Cuenta;
 import modelo.CuentaAhorro;
@@ -38,7 +41,8 @@ import modelo.Sucursal;
  * <li>{@code cuentas.txt}, corriente:
  * CORRIENTE;numeroCuenta;cedula;saldo;limiteSobregiro;comisionSobregiro;comisionAplicada</li>
  * <li>{@code prestamos.txt}:
- * numero;cedula;monto;tasaInteres;plazoMeses;saldoPendiente;estado</li>
+ * numero;cedula;monto;tasaInteres;plazoMeses;saldoPendiente;estado;politica
+ * (SIMPLE o COMPUESTO)</li>
  * <li>{@code cuotas.txt}:
  * cedula;numeroPrestamo;numeroCuota;monto;fechaVencimiento;pagada</li>
  * </ul>
@@ -58,6 +62,8 @@ public class GestorPersistencia {
     private static final String ARCHIVO_CUOTAS = "cuotas.txt";
     private static final String TIPO_AHORRO = "AHORRO";
     private static final String TIPO_CORRIENTE = "CORRIENTE";
+    private static final String POLITICA_SIMPLE = "SIMPLE";
+    private static final String POLITICA_COMPUESTO = "COMPUESTO";
 
     private static GestorPersistencia instancia;
 
@@ -153,7 +159,7 @@ public class GestorPersistencia {
                 prestamos.append(linea(String.valueOf(p.getNumero()), a.getCedula(),
                         String.valueOf(p.getMonto()), String.valueOf(p.getTasaInteres()),
                         String.valueOf(p.getPlazoMeses()), String.valueOf(p.getSaldoPendiente()),
-                        p.getEstado().name()));
+                        p.getEstado().name(), nombrePolitica(p.getPoliticaInteres())));
                 for (Cuota q : p.getCuotas()) {
                     cuotas.append(linea(a.getCedula(), String.valueOf(p.getNumero()),
                             String.valueOf(q.getNumero()), String.valueOf(q.getMonto()),
@@ -289,8 +295,8 @@ public class GestorPersistencia {
 
     private void cargarPrestamos(Cooperativa c, Map<String, List<Cuota>> cuotas) throws IOException {
         leer(ARCHIVO_PRESTAMOS, (campos, numero) -> {
-            if (campos.length != 7) {
-                throw errorEnLinea(ARCHIVO_PRESTAMOS, numero, "se esperaban 7 campos", null);
+            if (campos.length != 7 && campos.length != 8) {
+                throw errorEnLinea(ARCHIVO_PRESTAMOS, numero, "se esperaban 7 u 8 campos", null);
             }
             if (c.buscarAsociado(campos[1]) == null) {
                 throw errorEnLinea(ARCHIVO_PRESTAMOS, numero,
@@ -300,6 +306,9 @@ public class GestorPersistencia {
                 int numeroPrestamo = Integer.parseInt(campos[0]);
                 Prestamo prestamo = new Prestamo(numeroPrestamo, leerNumero(campos[2]),
                         leerNumero(campos[3]), Integer.parseInt(campos[4]), leerNumero(campos[5]));
+                if (campos.length == 8) {
+                    prestamo.setPoliticaInteres(leerPolitica(campos[7]));
+                }
                 prestamo.setEstado(Prestamo.Estado.valueOf(campos[6]));
                 List<Cuota> suyas = cuotas.remove(campos[1] + SEPARADOR + numeroPrestamo);
                 if (suyas != null) {
@@ -396,6 +405,27 @@ public class GestorPersistencia {
             return false;
         }
         throw new NumberFormatException("Se esperaba true o false: " + texto);
+    }
+
+    private String nombrePolitica(PoliticaInteres politica) {
+        if (politica instanceof InteresCompuesto) {
+            return POLITICA_COMPUESTO;
+        }
+        if (politica instanceof InteresSimple) {
+            return POLITICA_SIMPLE;
+        }
+        throw new IllegalArgumentException("No se puede guardar una política de interés de tipo "
+                + politica.getClass().getSimpleName() + ".");
+    }
+
+    private PoliticaInteres leerPolitica(String nombre) {
+        if (POLITICA_SIMPLE.equals(nombre)) {
+            return new InteresSimple();
+        }
+        if (POLITICA_COMPUESTO.equals(nombre)) {
+            return new InteresCompuesto();
+        }
+        throw new IllegalArgumentException("política de interés desconocida: " + nombre);
     }
 
     private IOException errorEnLinea(String archivo, int numero, String detalle, Exception causa) {

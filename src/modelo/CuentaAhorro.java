@@ -1,8 +1,8 @@
 package modelo;
 
 /**
- * Representa una cuenta de ahorros asociada a un {@link Asociado},
- * con tasa de interés anual y comisión mensual por manejo.
+ * Representa una cuenta de ahorros asociada a un {@link Asociado}, con tasa de
+ * interés anual y comisión mensual por manejo.
  */
 public class CuentaAhorro extends Cuenta {
 
@@ -20,12 +20,12 @@ public class CuentaAhorro extends Cuenta {
      * @throws IllegalArgumentException si algún parámetro es inválido
      */
     public CuentaAhorro(String numeroCuenta, Asociado titular, double saldoInicial,
-                        double tasaInteresAnual, double comisionMensual) {
+            double tasaInteresAnual, double comisionMensual) {
         super(numeroCuenta, titular, saldoInicial);
-        if (tasaInteresAnual < 0) {
+        if (!Double.isFinite(tasaInteresAnual) || tasaInteresAnual < 0) {
             throw new IllegalArgumentException("La tasa de interés anual no puede ser negativa.");
         }
-        if (comisionMensual < 0) {
+        if (!Double.isFinite(comisionMensual) || comisionMensual < 0) {
             throw new IllegalArgumentException("La comisión mensual no puede ser negativa.");
         }
         this.tasaInteresAnual = tasaInteresAnual;
@@ -61,12 +61,12 @@ public class CuentaAhorro extends Cuenta {
 
     @Override
     public String toString() {
-        return "CuentaAhorro{" +
-                "numeroCuenta='" + getNumeroCuenta() + '\'' +
-                ", titular=" + getTitular().getCedula() +
-                ", saldo=" + getSaldo() +
-                ", tasaInteresAnual=" + tasaInteresAnual +
-                ", comisionMensual=" + comisionMensual +
-                '}';
+        return "CuentaAhorro{"
+                + "numeroCuenta='" + getNumeroCuenta() + '\''
+                + ", titular=" + getTitular().getCedula()
+                + ", saldo=" + getSaldo()
+                + ", tasaInteresAnual=" + tasaInteresAnual
+                + ", comisionMensual=" + comisionMensual
+                + '}';
     }
 }
