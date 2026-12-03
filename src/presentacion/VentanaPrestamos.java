@@ -2,9 +2,11 @@ package presentacion;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -13,7 +15,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import logica.Cooperativa;
+import logica.InteresCompuesto;
+import logica.InteresSimple;
+import logica.PoliticaInteres;
 import modelo.Asociado;
+import modelo.Cuota;
 import modelo.Prestamo;
 
 /**
@@ -26,6 +32,8 @@ public class VentanaPrestamos extends JFrame {
     private final JTextField txtNumeroPrestamo = new JTextField(10);
     private final JTextField txtMonto = new JTextField(12);
     private final JTextField txtTasa = new JTextField(10);
+    private final JComboBox<String> cmbPolitica
+            = new JComboBox<>(new String[]{"Interés simple", "Interés compuesto"});
     private final JTextField txtPlazo = new JTextField(8);
     private final JTextField txtNumeroCuota = new JTextField(8);
     private final JTextArea txtResultado = new JTextArea(11, 46);
@@ -49,15 +57,17 @@ public class VentanaPrestamos extends JFrame {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(8, 8));
 
-        JPanel panelCampos = new JPanel(new GridLayout(6, 2, 6, 6));
+        JPanel panelCampos = new JPanel(new GridLayout(7, 2, 6, 6));
         panelCampos.add(new JLabel("Cédula del asociado:"));
         panelCampos.add(txtCedula);
         panelCampos.add(new JLabel("Número de préstamo:"));
         panelCampos.add(txtNumeroPrestamo);
         panelCampos.add(new JLabel("Monto:"));
         panelCampos.add(txtMonto);
-        panelCampos.add(new JLabel("Tasa de interés (ej. 0.10):"));
+        panelCampos.add(new JLabel("Tasa de interés anual en % (ej. 10):"));
         panelCampos.add(txtTasa);
+        panelCampos.add(new JLabel("Tipo de interés:"));
+        panelCampos.add(cmbPolitica);
         panelCampos.add(new JLabel("Plazo en meses:"));
         panelCampos.add(txtPlazo);
         panelCampos.add(new JLabel("Número de cuota (pagar):"));
@@ -81,6 +91,9 @@ public class VentanaPrestamos extends JFrame {
         panelNorte.add(panelBotones, BorderLayout.SOUTH);
 
         txtResultado.setEditable(false);
+        txtResultado.setLineWrap(true);
+        txtResultado.setWrapStyleWord(true);
+        txtResultado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         add(panelNorte, BorderLayout.NORTH);
         add(newScrollPane(), BorderLayout.CENTER);
 
@@ -104,11 +117,16 @@ public class VentanaPrestamos extends JFrame {
             int numero = leerEntero(txtNumeroPrestamo.getText(), "número de préstamo");
             double monto = leerDouble(txtMonto.getText(), "monto");
             double tasa = leerDouble(txtTasa.getText(), "tasa de interés");
+            if (tasa < 0 || tasa > 100) {
+                throw new IllegalArgumentException(
+                        "La tasa es un porcentaje anual entre 0 y 100 (por ejemplo, 10 para 10 %).");
+            }
             int plazo = leerEntero(txtPlazo.getText(), "plazo en meses");
 
-            Prestamo prestamo = new Prestamo(numero, monto, tasa, plazo, monto);
+            Prestamo prestamo = new Prestamo(numero, monto, tasa, plazo, monto, politicaSeleccionada());
             cooperativa.asignarPrestamo(cedula, prestamo);
-            txtResultado.setText("Préstamo asignado:\n" + prestamo);
+            prestamo.generarCuotas(LocalDate.now().plusMonths(1));
+            txtResultado.setText("Préstamo asignado y cuotas generadas:\n" + describir(prestamo));
         } catch (Exception ex) {
             mostrarError(ex.getMessage());
         }
@@ -118,7 +136,7 @@ public class VentanaPrestamos extends JFrame {
         try {
             Prestamo prestamo = buscarPrestamoAsociado();
             prestamo.generarCuotas(LocalDate.now().plusMonths(1));
-            txtResultado.setText("Cuotas generadas:\n" + prestamo);
+            txtResultado.setText("Cuotas generadas:\n" + describir(prestamo));
         } catch (Exception ex) {
             mostrarError(ex.getMessage());
         }
@@ -128,8 +146,16 @@ public class VentanaPrestamos extends JFrame {
         try {
             Prestamo prestamo = buscarPrestamoAsociado();
             int numCuota = leerEntero(txtNumeroCuota.getText(), "número de cuota");
+            if (prestamo.getCuotas().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Este préstamo todavía no tiene cuotas. Presione \"Generar cuotas\".");
+            }
+            if (numCuota < 1 || numCuota > prestamo.getCuotas().size()) {
+                throw new IllegalArgumentException("El préstamo #" + prestamo.getNumero()
+                        + " tiene cuotas de la 1 a la " + prestamo.getCuotas().size() + ".");
+            }
             prestamo.marcarCuotaPagada(numCuota);
-            txtResultado.setText("Cuota #" + numCuota + " pagada.\n" + prestamo);
+            txtResultado.setText("Cuota #" + numCuota + " pagada.\n" + describir(prestamo));
         } catch (Exception ex) {
             mostrarError(ex.getMessage());
         }
@@ -139,7 +165,7 @@ public class VentanaPrestamos extends JFrame {
         try {
             Prestamo prestamo = buscarPrestamoAsociado();
             prestamo.anular();
-            txtResultado.setText("Préstamo anulado:\n" + prestamo);
+            txtResultado.setText("Préstamo anulado:\n" + describir(prestamo));
         } catch (Exception ex) {
             mostrarError(ex.getMessage());
         }
@@ -148,7 +174,7 @@ public class VentanaPrestamos extends JFrame {
     private void consultarPrestamos() {
         try {
             Asociado asociado = buscarAsociadoObligatorio();
-            txtResultado.setText("Préstamos de " + asociado.getNombre() + ":\n" + asociado.getPrestamos());
+            txtResultado.setText(describirTodos(asociado));
         } catch (Exception ex) {
             mostrarError(ex.getMessage());
         }
@@ -192,6 +218,58 @@ public class VentanaPrestamos extends JFrame {
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Ingresá un número válido para " + campo + ".");
         }
+    }
+
+    private PoliticaInteres politicaSeleccionada() {
+        return cmbPolitica.getSelectedIndex() == 1 ? new InteresCompuesto() : new InteresSimple();
+    }
+
+    private String describir(Prestamo p) {
+        StringBuilder sb = new StringBuilder();
+        String tipo = p.getPoliticaInteres() instanceof InteresCompuesto ? "compuesto" : "simple";
+        sb.append("Préstamo #").append(p.getNumero()).append(" (").append(p.getEstado()).append(")\n");
+        sb.append("  Monto: ").append(dinero(p.getMonto())).append('\n');
+        sb.append("  Interés ").append(tipo).append(": ")
+                .append(String.format("%.2f", p.getTasaInteres())).append(" % anual, ")
+                .append(p.getPlazoMeses()).append(" meses\n");
+        if (p.getCuotas().isEmpty()) {
+            sb.append("  Cuotas: todavía no se han generado\n");
+            return sb.toString();
+        }
+        double total = 0;
+        int pagadas = 0;
+        for (Cuota c : p.getCuotas()) {
+            total += c.getMonto();
+            if (c.isPagada()) {
+                pagadas++;
+            }
+        }
+        sb.append("  Total a pagar: ").append(dinero(total))
+                .append(" (intereses: ").append(dinero(total - p.getMonto())).append(")\n");
+        sb.append("  Saldo pendiente: ").append(dinero(p.getSaldoPendiente())).append('\n');
+        sb.append("  Cuotas: ").append(pagadas).append(" de ").append(p.getCuotas().size())
+                .append(" pagadas\n");
+        for (Cuota c : p.getCuotas()) {
+            sb.append("    #").append(c.getNumero()).append("  vence ").append(c.getFechaVencimiento())
+                    .append("  ").append(dinero(c.getMonto())).append("  ")
+                    .append(c.isPagada() ? "Pagada" : "Pendiente").append('\n');
+        }
+        return sb.toString();
+    }
+
+    private String describirTodos(Asociado asociado) {
+        StringBuilder sb = new StringBuilder("Préstamos de " + asociado.getNombre() + ":\n");
+        if (asociado.getPrestamos().isEmpty()) {
+            return sb.append("  (no tiene préstamos)\n").toString();
+        }
+        for (Prestamo p : asociado.getPrestamos()) {
+            sb.append('\n').append(describir(p));
+        }
+        return sb.toString();
+    }
+
+    private String dinero(double monto) {
+        return String.format("%,.2f", monto);
     }
 
     private void mostrarError(String mensaje) {
