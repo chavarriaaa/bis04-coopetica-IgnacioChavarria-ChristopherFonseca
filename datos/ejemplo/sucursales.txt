@@ -1,2 +1,3 @@
 S01;Centro
 S02;Heredia
+S03;Alajuela
