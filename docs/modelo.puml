@@ -1,10 +1,19 @@
-@startuml
+@startuml modelo
+title Sistema de gestión de CoopeTica R.L. - Diagrama de clases
+
 skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 40
+hide empty members
 
 package modelo {
+
   class Sucursal {
     - codigo: String
     - nombre: String
+    + setNombre(nombre: String): void
     + toString(): String
   }
 
@@ -12,41 +21,76 @@ package modelo {
     - cedula: String
     - nombre: String
     - numeroAsociado: String
+    - sucursal: Sucursal
     - saldoAportes: double
+    - cuentas: List<Cuenta>
+    - prestamos: List<Prestamo>
+    + setNombre(nombre: String): void
     + depositarAporte(monto: double): void
     + retirarAporte(monto: double): void
-    + toString(): String
+    + agregarCuenta(cuenta: Cuenta): void
+    + agregarPrestamo(prestamo: Prestamo): void
+    + tienePrestamoActivo(): boolean
     + equals(o: Object): boolean
+    + hashCode(): int
+    + toString(): String
   }
 
   abstract class Cuenta {
     - numeroCuenta: String
+    - titular: Asociado
     - saldo: double
-    - fechaApertura: LocalDate
-    - abierta: boolean
     + depositar(monto: double): void
     + retirar(monto: double): void
-    + {abstract} cobrarComisiones(): double
+    + {abstract} cobrarComisiones(): void
+    # saldoMinimoPermitido(): double
+    # setSaldo(nuevoSaldo: double): void
+    # validarMontoPositivo(monto: double, operacion: String): void
+    + equals(o: Object): boolean
+    + hashCode(): int
     + toString(): String
   }
 
   class CuentaAhorro {
-    - tasaInteres: double
-    + cobrarComisiones(): double
+    - tasaInteresAnual: double
+    - comisionMensual: double
+    + cobrarComisiones(): void
+    + toString(): String
   }
 
   class CuentaCorriente {
-    - comisionMensual: double
-    + cobrarComisiones(): double
+    - limiteSobregiro: double
+    - comisionSobregiro: double
+    - comisionAplicadaEnSobregiro: boolean
+    + isComisionAplicadaEnSobregiro(): boolean
+    # saldoMinimoPermitido(): double
+    + retirar(monto: double): void
+    + depositar(monto: double): void
+    + cobrarComisiones(): void
+    + toString(): String
   }
 
   class Prestamo {
+    - numero: int
     - monto: double
+    - tasaInteres: double
     - plazoMeses: int
-    - activo: boolean
-    + generarCuotas(politica: PoliticaInteres): void
+    - saldoPendiente: double
+    - estado: Estado
+    - politicaInteres: PoliticaInteres
+    - cuotas: List<Cuota>
+    + generarCuotas(primerVencimiento: LocalDate): void
+    + marcarCuotaPagada(numeroCuota: int): void
     + anular(): void
+    + estaActivo(): boolean
+    + setPoliticaInteres(politicaInteres: PoliticaInteres): void
     + toString(): String
+  }
+
+  enum Estado <<Prestamo.Estado>> {
+    ACTIVO
+    PAGADO
+    ANULADO
   }
 
   class Cuota {
@@ -60,58 +104,143 @@ package modelo {
 }
 
 package logica {
+
   class Cooperativa {
     - nombre: String
+    - sucursales: ArrayList<Sucursal>
+    - asociados: ArrayList<Asociado>
     + registrarSucursal(s: Sucursal): void
+    + buscarSucursal(codigo: String): Sucursal
+    + listarSucursales(): ArrayList<Sucursal>
     + registrarAsociado(a: Asociado): void
     + buscarAsociado(cedula: String): Asociado
-    + abrirCuenta(cedula: String, c: Cuenta): void
-    + solicitarPrestamo(cedula: String, monto: double, plazo: int): Prestamo
-    + reporteAsociadosPorSucursal(): String
-    + reporteEstadoPrestamos(): String
+    + listarAsociados(): ArrayList<Asociado>
+    + registrarCuenta(cedula: String, cuenta: Cuenta): void
+    + asignarPrestamo(cedula: String, prestamo: Prestamo): void
+    + depositarAporte(cedula: String, monto: double): void
+    + retirarAporte(cedula: String, monto: double): void
   }
 
   interface PoliticaInteres {
-    + calcular(monto: double, plazoMeses: int): double
+    + calcularInteres(monto: double, tasaAnual: double, plazoMeses: int): double
   }
 
   class InteresSimple {
-    + calcular(monto: double, plazoMeses: int): double
+    + calcularInteres(monto: double, tasaAnual: double, plazoMeses: int): double
+    + toString(): String
   }
 
   class InteresCompuesto {
-    + calcular(monto: double, plazoMeses: int): double
+    + calcularInteres(monto: double, tasaAnual: double, plazoMeses: int): double
+    + toString(): String
+  }
+
+  class GestorReportes {
+    - cooperativa: Cooperativa
+    + generarReporteGeneral(): String
+    + generarReporteSucursales(): String
+    + generarReporteAsociados(): String
+    + exportarReporteConChooser(padre: Component, contenidoReporte: String, nombreSugerido: String): boolean
   }
 }
 
 package datos {
-  class GestorPersistencia {
+
+  class GestorPersistencia <<Singleton>> {
     - {static} instancia: GestorPersistencia
-    - GestorPersistencia()
+    - carpeta: File
     + {static} getInstancia(): GestorPersistencia
+    + usarCarpeta(ruta: String): void
+    + verificarArchivos(): void
     + guardarTodo(c: Cooperativa): void
     + cargarTodo(): Cooperativa
   }
 }
 
-' Agregacion
-Cooperativa "1" o-- "*" Sucursal
+package presentacion {
 
-' Asociaciones
-Sucursal "1" -- "*" Asociado
-Asociado "1" -- "*" Cuenta
-Asociado "1" -- "0..1" Prestamo
+  class Main {
+    + {static} main(args: String[]): void
+  }
 
-' Composicion
-Prestamo "1" *-- "1..*" Cuota
+  class VentanaPrincipal <<JFrame>> {
+    - cooperativa: Cooperativa
+    + getCooperativa(): Cooperativa
+    + actualizarResumen(): void
+  }
 
-' Generalizacion
+  class VentanaSucursales <<JDialog>> {
+  }
+
+  class VentanaAsociados <<JDialog>> {
+  }
+
+  class VentanaAportes <<JDialog>> {
+  }
+
+  class VentanaCuentas <<JFrame>> {
+  }
+
+  class VentanaPrestamos <<JFrame>> {
+  }
+
+  class VentanaReportes <<JFrame>> {
+  }
+}
+
+' ---------------------------------------------------------------
+' GENERALIZACIÓN (herencia) y realización de la interfaz
+' ---------------------------------------------------------------
 Cuenta <|-- CuentaAhorro
 Cuenta <|-- CuentaCorriente
+PoliticaInteres <|.. InteresSimple
+PoliticaInteres <|.. InteresCompuesto
 
-' Dependencias y realizaciones
-Prestamo ..> PoliticaInteres
-InteresSimple ..|> PoliticaInteres
-InteresCompuesto ..|> PoliticaInteres
-GestorPersistencia ..> Cooperativa
+' ---------------------------------------------------------------
+' AGREGACIÓN: la cooperativa reúne sucursales y asociados, que
+' existen por sí mismos
+' ---------------------------------------------------------------
+Cooperativa "1" o-- "0..*" Sucursal : agrupa
+Cooperativa "1" o-- "0..*" Asociado : agrupa
+
+' ---------------------------------------------------------------
+' COMPOSICIÓN: las cuotas no existen fuera de su préstamo
+' ---------------------------------------------------------------
+Prestamo "1" *-- "0..*" Cuota : se divide en
+
+' ---------------------------------------------------------------
+' ASOCIACIÓN
+' ---------------------------------------------------------------
+Asociado "0..*" --> "1" Sucursal : pertenece a
+Asociado "1" -- "0..*" Cuenta : posee
+Asociado "1" --> "0..*" Prestamo : solicita
+Prestamo "0..*" --> "1" PoliticaInteres : calcula con
+Prestamo --> "1" Estado
+GestorReportes --> "1" Cooperativa : consulta
+
+' ---------------------------------------------------------------
+' DEPENDENCIA
+' ---------------------------------------------------------------
+GestorPersistencia ..> Cooperativa : guarda y carga
+Main ..> GestorPersistencia : carga los datos
+Main ..> VentanaPrincipal : abre
+presentacion ..> logica : usa
+presentacion ..> datos : guarda y carga
+VentanaReportes ..> GestorReportes
+
+note bottom of Prestamo
+  tasaInteres es un porcentaje anual (10 = 10 %).
+  Un asociado puede tener varios préstamos en su historial,
+  pero solo uno en estado ACTIVO a la vez.
+end note
+
+note bottom of Cooperativa
+  Se omiten los constructores y los getters y setters triviales.
+end note
+
+note bottom of VentanaPrincipal
+  Abre las ventanas de sucursales, asociados, aportes,
+  cuentas, préstamos y reportes.
+end note
+
 @enduml
