@@ -1,16 +1,21 @@
 package logica;
 
-import java.awt.Component;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
 import modelo.Asociado;
+import modelo.Cuota;
+import modelo.Prestamo;
 import modelo.Sucursal;
 
+/**
+ * Genera los reportes de la cooperativa como texto y los guarda en archivos.
+ * No contiene ningún componente gráfico: la selección del archivo de destino
+ * le corresponde a la capa de presentación.
+ */
 public class GestorReportes {
 
     private final Cooperativa cooperativa;
@@ -78,72 +83,113 @@ public class GestorReportes {
     }
 
     /**
-     * Abre un cuadro de diálogo para guardar el contenido de un reporte en un
-     * archivo de texto ({@code .txt}).
+     * Genera un reporte con los asociados agrupados por sucursal, con su saldo
+     * de aportes, el subtotal de cada sucursal y el total general.
      *
-     * @param padre componente padre para centrar los diálogos
-     * @param contenidoReporte texto del reporte que se va a guardar
-     * @param nombreSugerido nombre sugerido para el archivo a exportar
-     * @return {@code true} si el reporte se guardó correctamente; {@code false} en caso contrario
+     * @return texto con el reporte de asociados por sucursal
      */
-    public boolean exportarReporteConChooser(Component padre, String contenidoReporte, String nombreSugerido) {
-        if (contenidoReporte == null || contenidoReporte.isBlank()) {
-            JOptionPane.showMessageDialog(
-                    padre,
-                    "No hay contenido para exportar.",
-                    "Aviso",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            return false;
+    public String generarReporteAsociadosPorSucursal() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== ASOCIADOS POR SUCURSAL (SALDO DE APORTES) ===\n");
+        ArrayList<Sucursal> sucursales = obtenerListaSucursales();
+        if (sucursales.isEmpty()) {
+            sb.append("No hay sucursales registradas.\n");
+            return sb.toString();
         }
-
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Guardar reporte");
-        if (nombreSugerido != null && !nombreSugerido.isBlank()) {
-            chooser.setSelectedFile(new File(nombreSugerido));
+        ArrayList<Asociado> asociados = obtenerListaAsociados();
+        double totalGeneral = 0;
+        for (Sucursal s : sucursales) {
+            sb.append("\nSucursal ").append(s.toString()).append("\n");
+            double subtotal = 0;
+            int cantidad = 0;
+            for (Asociado a : asociados) {
+                if (a.getSucursal().getCodigo().equals(s.getCodigo())) {
+                    sb.append("  ").append(a.getCedula()).append("  ").append(a.getNombre())
+                            .append("  ").append(dinero(a.getSaldoAportes())).append("\n");
+                    subtotal += a.getSaldoAportes();
+                    cantidad++;
+                }
+            }
+            if (cantidad == 0) {
+                sb.append("  (sin asociados)\n");
+            }
+            sb.append("  Subtotal: ").append(dinero(subtotal))
+                    .append(" (").append(cantidad).append(" asociados)\n");
+            totalGeneral += subtotal;
         }
+        sb.append("\nTOTAL GENERAL DE APORTES: ").append(dinero(totalGeneral)).append("\n");
+        return sb.toString();
+    }
 
-        int seleccion = chooser.showSaveDialog(padre);
-        if (seleccion != JFileChooser.APPROVE_OPTION) {
-            return false;
-        }
-
-        File archivo = chooser.getSelectedFile();
-        if (!archivo.getName().toLowerCase().endsWith(".txt")) {
-            archivo = new File(archivo.getAbsolutePath() + ".txt");
-        }
-
-        if (archivo.exists()) {
-            int confirmar = JOptionPane.showConfirmDialog(
-                    padre,
-                    "El archivo ya existe. ¿Desea sobrescribirlo?",
-                    "Confirmar sobrescritura",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.WARNING_MESSAGE
-            );
-            if (confirmar != JOptionPane.YES_OPTION) {
-                return false;
+    /**
+     * Genera un reporte con el estado de los préstamos activos: monto, tipo de
+     * interés, cuotas pagadas y saldo pendiente de cada uno.
+     *
+     * @return texto con el reporte de préstamos activos
+     */
+    public String generarReportePrestamosActivos() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=== ESTADO DE LOS PRÉSTAMOS ACTIVOS ===\n");
+        int cantidad = 0;
+        double saldoTotal = 0;
+        for (Asociado a : obtenerListaAsociados()) {
+            for (Prestamo p : a.getPrestamos()) {
+                if (!p.estaActivo()) {
+                    continue;
+                }
+                int pagadas = 0;
+                for (Cuota c : p.getCuotas()) {
+                    if (c.isPagada()) {
+                        pagadas++;
+                    }
+                }
+                String tipo = (p.getPoliticaInteres() instanceof InteresCompuesto) ? "compuesto" : "simple";
+                sb.append("\nPréstamo #").append(p.getNumero()).append(" - ").append(a.getNombre())
+                        .append(" (").append(a.getCedula()).append(")\n");
+                sb.append("  Monto: ").append(dinero(p.getMonto()))
+                        .append(" | Interés ").append(tipo).append(" ")
+                        .append(String.format("%.2f", p.getTasaInteres())).append(" % anual | ")
+                        .append(p.getPlazoMeses()).append(" meses\n");
+                sb.append("  Cuotas pagadas: ").append(pagadas).append(" de ")
+                        .append(p.getCuotas().size()).append("\n");
+                sb.append("  Saldo pendiente: ").append(dinero(p.getSaldoPendiente())).append("\n");
+                cantidad++;
+                saldoTotal += p.getSaldoPendiente();
             }
         }
-
-        try (PrintWriter out = new PrintWriter(archivo, StandardCharsets.UTF_8)) {
-            out.print(contenidoReporte);
-            JOptionPane.showMessageDialog(
-                    padre,
-                    "Reporte guardado en:\n" + archivo.getAbsolutePath(),
-                    "Éxito",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            return true;
-        } catch (IOException e) {
-            JOptionPane.showMessageDialog(
-                    padre,
-                    "Error al guardar el reporte: " + e.getMessage(),
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE
-            );
-            return false;
+        if (cantidad == 0) {
+            sb.append("No hay préstamos activos.\n");
+            return sb.toString();
         }
+        sb.append("\nTOTAL: ").append(cantidad).append(" préstamos activos | saldo pendiente: ")
+                .append(dinero(saldoTotal)).append("\n");
+        return sb.toString();
+    }
+
+    /**
+     * Guarda el contenido de un reporte en un archivo de texto (UTF-8).
+     * Si el archivo ya existe, se reemplaza su contenido.
+     *
+     * @param destino archivo donde se guarda el reporte; no puede ser nulo
+     * @param contenido texto del reporte; no puede ser nulo ni estar vacío
+     * @throws IOException si ocurre un error al escribir el archivo
+     * @throws IllegalArgumentException si el destino es nulo o el contenido está vacío
+     */
+    public void guardarReporte(File destino, String contenido) throws IOException {
+        if (destino == null) {
+            throw new IllegalArgumentException("El archivo de destino es obligatorio.");
+        }
+        if (contenido == null || contenido.isBlank()) {
+            throw new IllegalArgumentException("No hay contenido para guardar.");
+        }
+        try (BufferedWriter escritor =
+                new BufferedWriter(new FileWriter(destino, StandardCharsets.UTF_8))) {
+            escritor.write(contenido);
+        }
+    }
+
+    private String dinero(double monto) {
+        return String.format("%,.2f", monto);
     }
 
     private ArrayList<Sucursal> obtenerListaSucursales() {
